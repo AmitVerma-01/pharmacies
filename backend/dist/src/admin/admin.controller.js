@@ -120,6 +120,15 @@ let AdminController = class AdminController {
     async createTicket(req, pharmacyId, body) {
         return this.adminService.createTicket(req.user, pharmacyId, body);
     }
+    async quickUpdateStock(req, pharmacyId, body) {
+        return this.adminService.quickUpdateStock(req.user, pharmacyId, body);
+    }
+    async createPurchase(req, pharmacyId, body) {
+        return this.adminService.createPurchaseEntry(req.user, pharmacyId, body);
+    }
+    async createBill(req, pharmacyId, body) {
+        return this.adminService.createCounterBill(req.user, pharmacyId, body);
+    }
 };
 exports.AdminController = AdminController;
 __decorate([
@@ -245,6 +254,33 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object, Object]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "createTicket", null);
+__decorate([
+    (0, common_1.Patch)("inventory/stock"),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Query)("pharmacyId")),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "quickUpdateStock", null);
+__decorate([
+    (0, common_1.Post)("purchases"),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Query)("pharmacyId")),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createPurchase", null);
+__decorate([
+    (0, common_1.Post)("bills"),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Query)("pharmacyId")),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, Object]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "createBill", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.Controller)("admin"),
     (0, common_1.UseGuards)((0, passport_1.AuthGuard)("jwt"), roles_guard_1.RolesGuard),

@@ -94,44 +94,34 @@ export function PriceListExplorer({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-[#0e1c33]">
-            {t.priceList.title}
-          </h1>
-          <p className="mt-1 text-sm text-[#475569]">
-            {pharmacyName} · {t.priceList.subtitle}
-          </p>
-        </div>
-        <div className="no-print flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={() => setShowHistory((s) => !s)}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#dbe4ee] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#0e1c33] hover:bg-slate-50"
-          >
-            <History className="h-4 w-4 text-[#0b4f8a]" />
-            {t.priceList.history} ({history.length})
-          </button>
-          <a
-            href={csvUrl}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#dbe4ee] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#0e1c33] hover:bg-slate-50"
-          >
-            <Download className="h-4 w-4 text-[#0f766e]" />
-            {t.cta.downloadCsv}
-          </a>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#dbe4ee] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#0e1c33] hover:bg-slate-50"
-          >
-            <Printer className="h-4 w-4 text-[#0b4f8a]" />
-            {t.cta.printList}
-          </button>
-        </div>
+      <div className="no-print flex flex-wrap items-center justify-end gap-3">
+        <button
+          type="button"
+          onClick={() => setShowHistory((s) => !s)}
+          className="inline-flex items-center gap-2 rounded-full border border-[#dae3ee] bg-white px-4 py-2 text-[13px] font-medium text-[#0e1c33] hover:bg-[#f3f7fb]"
+        >
+          <History className="h-4 w-4 text-[#0b1f3f]" />
+          {t.priceList.history} ({history.length})
+        </button>
+        <a
+          href={csvUrl}
+          className="inline-flex items-center gap-2 rounded-full border border-[#dae3ee] bg-white px-4 py-2 text-[13px] font-medium text-[#0e1c33] hover:bg-[#f3f7fb]"
+        >
+          <Download className="h-4 w-4 text-[#0b1f3f]" />
+          {t.cta.downloadCsv}
+        </a>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-full bg-[#0b1f3f] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#1d3661]"
+        >
+          <Printer className="h-4 w-4" />
+          {t.cta.printList}
+        </button>
       </div>
 
-      <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 flex items-start gap-2.5 text-xs text-[#0b4f8a]">
-        <Info className="h-4 w-4 shrink-0 mt-0.5" />
+      <div className="rounded-3xl bg-[#ddeffc] p-5 flex items-start gap-3 text-[13px] text-[#0e1c33]">
+        <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#0b1f3f]" />
         <p>{t.priceList.demoNotice}</p>
       </div>
 

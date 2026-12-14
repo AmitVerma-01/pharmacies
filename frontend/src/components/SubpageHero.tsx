@@ -21,7 +21,7 @@ export function SubpageHero({
   return (
     <section className="relative overflow-hidden py-20 sm:py-24 lg:py-28">
       <img
-        src="/images/hero-sky.jpg"
+        src="/images/indian-hero-bg.jpg"
         alt=""
         aria-hidden="true"
         fetchPriority="high"

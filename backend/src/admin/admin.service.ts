@@ -61,6 +61,8 @@ export class AdminService {
       tickets,
       notifications,
       readiness,
+      purchases,
+      bills,
     ] = await Promise.all([
       this.prisma.drugLicence.findMany({
         where: { pharmacyId: pid },
@@ -108,6 +110,18 @@ export class AdminService {
         take: 10,
       }),
       this.disclosureService.evaluateReadiness(pid),
+      this.prisma.purchaseEntry.findMany({
+        where: { pharmacyId: pid },
+        include: { items: true },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      }),
+      this.prisma.counterBill.findMany({
+        where: { pharmacyId: pid },
+        include: { items: true },
+        orderBy: { createdAt: "desc" },
+        take: 30,
+      }),
     ]);
 
     const inventory = medicines.map((m) => ({
@@ -157,6 +171,8 @@ export class AdminService {
       tickets,
       notifications,
       readiness,
+      purchases,
+      bills,
     };
   }
 
@@ -955,5 +971,333 @@ export class AdminService {
       },
     });
     return { id: created.id };
+  }
+
+  async quickUpdateStock(
+    user: AuthUser,
+    pharmacyId: string | undefined,
+    d: {
+      medicineId: string;
+      quantity: number;
+      availabilityStatus?: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK" | "NOT_CONFIRMED";
+      mrp?: number;
+      sellingPrice?: number;
+    }
+  ) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const med = await this.prisma.medicine.findFirst({
+      where: { id: d.medicineId, pharmacyId: pharmacy.id },
+      include: { inventory: true },
+    });
+    if (!med || !med.inventory) {
+      throw new NotFoundException("Medicine not found");
+    }
+
+    const nextStatus =
+      d.availabilityStatus ||
+      (d.quantity === 0 ? "OUT_OF_STOCK" : d.quantity <= 15 ? "LOW_STOCK" : "IN_STOCK");
+
+    await this.prisma.inventory.update({
+      where: { medicineId: med.id },
+      data: {
+        quantity: d.quantity,
+        availabilityStatus: nextStatus,
+        mrp: d.mrp ?? med.inventory.mrp,
+        sellingPrice: d.sellingPrice ?? med.inventory.sellingPrice,
+        isDraft: true,
+        lastUpdatedAt: new Date(),
+      },
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "STOCK_QUICK_UPDATED",
+      entityType: "Inventory",
+      entityId: med.id,
+      details: { medicineName: med.medicineName, quantity: d.quantity, status: nextStatus },
+    });
+
+    return { ok: true, quantity: d.quantity, availabilityStatus: nextStatus };
+  }
+
+  async createPurchaseEntry(
+    user: AuthUser,
+    pharmacyId: string | undefined,
+    d: {
+      supplierName: string;
+      supplierGstin?: string;
+      supplierDlNo?: string;
+      invoiceNumber: string;
+      invoiceDate: string;
+      paymentStatus: "PAID" | "CREDIT";
+      notes?: string;
+      items: Array<{
+        medicineId: string;
+        batchNumber?: string;
+        expiryDate?: string;
+        quantity: number;
+        ptr: number;
+        mrp: number;
+        sellingPrice: number;
+      }>;
+    }
+  ) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const pid = pharmacy.id;
+
+    if (!d.items || d.items.length === 0) {
+      throw new BadRequestException("At least one medicine item is required.");
+    }
+
+    const purchase = await this.prisma.$transaction(async (tx) => {
+      let totalAmount = 0;
+      const lineItems: Array<{
+        medicineId: string;
+        medicineName: string;
+        batchNumber: string | null;
+        expiryDate: string | null;
+        quantity: number;
+        ptr: number;
+        mrp: number;
+        sellingPrice: number;
+        lineTotal: number;
+      }> = [];
+
+      for (const item of d.items) {
+        const med = await tx.medicine.findFirst({
+          where: { id: item.medicineId, pharmacyId: pid },
+          include: { inventory: true },
+        });
+        if (!med) {
+          throw new NotFoundException(`Medicine ${item.medicineId} not found`);
+        }
+
+        const lineTotal = Number((item.quantity * item.ptr).toFixed(2));
+        totalAmount += lineTotal;
+
+        const newQty = (med.inventory?.quantity ?? 0) + item.quantity;
+        const nextStatus =
+          newQty === 0 ? "OUT_OF_STOCK" : newQty <= 15 ? "LOW_STOCK" : "IN_STOCK";
+
+        await tx.inventory.upsert({
+          where: { medicineId: med.id },
+          update: {
+            quantity: newQty,
+            availabilityStatus: nextStatus,
+            mrp: item.mrp,
+            sellingPrice: item.sellingPrice,
+            isDraft: true,
+            lastUpdatedAt: new Date(),
+          },
+          create: {
+            pharmacyId: pid,
+            medicineId: med.id,
+            quantity: newQty,
+            availabilityStatus: nextStatus,
+            mrp: item.mrp,
+            sellingPrice: item.sellingPrice,
+            isDraft: true,
+          },
+        });
+
+        await tx.medicinePrice.upsert({
+          where: { medicineId: med.id },
+          update: {
+            ptr: item.ptr,
+            ptc: item.sellingPrice,
+            mrp: item.mrp,
+            isIllustrativeDemo: false,
+            lastUpdatedAt: new Date(),
+          },
+          create: {
+            pharmacyId: pid,
+            medicineId: med.id,
+            unitType: "Strip",
+            ptr: item.ptr,
+            ptc: item.sellingPrice,
+            mrp: item.mrp,
+            isIllustrativeDemo: false,
+          },
+        });
+
+        lineItems.push({
+          medicineId: med.id,
+          medicineName: med.medicineName,
+          batchNumber: item.batchNumber || null,
+          expiryDate: item.expiryDate || null,
+          quantity: item.quantity,
+          ptr: item.ptr,
+          mrp: item.mrp,
+          sellingPrice: item.sellingPrice,
+          lineTotal,
+        });
+      }
+
+      return tx.purchaseEntry.create({
+        data: {
+          pharmacyId: pid,
+          supplierName: d.supplierName,
+          supplierGstin: d.supplierGstin || null,
+          supplierDlNo: d.supplierDlNo || null,
+          invoiceNumber: d.invoiceNumber,
+          invoiceDate: d.invoiceDate,
+          paymentStatus: d.paymentStatus,
+          totalAmount: Number(totalAmount.toFixed(2)),
+          notes: d.notes || null,
+          createdBy: user.email,
+          items: { create: lineItems },
+        },
+        include: { items: true },
+      });
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "PURCHASE_STOCK_IN_RECORDED",
+      entityType: "PurchaseEntry",
+      entityId: purchase.id,
+      details: {
+        supplierName: d.supplierName,
+        invoiceNumber: d.invoiceNumber,
+        totalAmount: purchase.totalAmount,
+      },
+    });
+
+    return purchase;
+  }
+
+  async createCounterBill(
+    user: AuthUser,
+    pharmacyId: string | undefined,
+    d: {
+      customerName?: string;
+      customerPhone?: string;
+      doctorName?: string;
+      paymentMode: "CASH" | "UPI" | "CARD";
+      discountPercent?: number;
+      deductStock: boolean;
+      items: Array<{
+        medicineId: string;
+        batchNumber?: string;
+        quantity: number;
+        unitPrice: number;
+        gstPercent: number;
+      }>;
+    }
+  ) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const pid = pharmacy.id;
+
+    if (!d.items || d.items.length === 0) {
+      throw new BadRequestException("At least one medicine item is required.");
+    }
+
+    const bill = await this.prisma.$transaction(async (tx) => {
+      let subtotal = 0;
+      let taxAmount = 0;
+
+      const lineItems: Array<{
+        medicineId: string;
+        medicineName: string;
+        strength: string | null;
+        batchNumber: string | null;
+        quantity: number;
+        unitPrice: number;
+        mrp: number;
+        gstPercent: number;
+        lineTotal: number;
+      }> = [];
+
+      for (const item of d.items) {
+        const med = await tx.medicine.findFirst({
+          where: { id: item.medicineId, pharmacyId: pid },
+          include: { inventory: true },
+        });
+        if (!med || !med.inventory) {
+          throw new NotFoundException(`Medicine ${item.medicineId} not found`);
+        }
+
+        if (d.deductStock && med.inventory.quantity < item.quantity) {
+          throw new BadRequestException(
+            `Insufficient stock for ${med.medicineName} (available: ${med.inventory.quantity})`
+          );
+        }
+
+        const base = item.quantity * item.unitPrice;
+        const gst = (base * item.gstPercent) / 100;
+        subtotal += base;
+        taxAmount += gst;
+
+        if (d.deductStock) {
+          const nextQty = med.inventory.quantity - item.quantity;
+          const nextStatus =
+            nextQty === 0 ? "OUT_OF_STOCK" : nextQty <= 15 ? "LOW_STOCK" : "IN_STOCK";
+          await tx.inventory.update({
+            where: { medicineId: med.id },
+            data: {
+              quantity: nextQty,
+              availabilityStatus: nextStatus,
+              isDraft: true,
+              lastUpdatedAt: new Date(),
+            },
+          });
+        }
+
+        lineItems.push({
+          medicineId: med.id,
+          medicineName: med.medicineName,
+          strength: med.strength,
+          batchNumber: item.batchNumber || null,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          mrp: med.inventory.mrp,
+          gstPercent: item.gstPercent,
+          lineTotal: Number((base + gst).toFixed(2)),
+        });
+      }
+
+      const discPct = Math.min(100, Math.max(0, d.discountPercent ?? 0));
+      const discountAmount = Number(((subtotal * discPct) / 100).toFixed(2));
+      const grandTotal = Number((subtotal - discountAmount + taxAmount).toFixed(2));
+
+      const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      const count = await tx.counterBill.count({ where: { pharmacyId: pid } });
+      const billNumber = `INV-${dateTag}-${String(count + 1).padStart(4, "0")}`;
+
+      return tx.counterBill.create({
+        data: {
+          pharmacyId: pid,
+          billNumber,
+          customerName: d.customerName || null,
+          customerPhone: d.customerPhone || null,
+          doctorName: d.doctorName || null,
+          paymentMode: d.paymentMode,
+          subtotal: Number(subtotal.toFixed(2)),
+          discountAmount,
+          taxAmount: Number(taxAmount.toFixed(2)),
+          grandTotal,
+          deductedStock: d.deductStock,
+          createdBy: user.email,
+          items: { create: lineItems },
+        },
+        include: { items: true },
+      });
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "COUNTER_BILL_GENERATED",
+      entityType: "CounterBill",
+      entityId: bill.id,
+      details: { billNumber: bill.billNumber, grandTotal: bill.grandTotal },
+    });
+
+    return bill;
   }
 }

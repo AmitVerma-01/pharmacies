@@ -7,7 +7,7 @@ export const DICT = {
     hospitalBadge: "Hospital-Based Pharmacy",
     nav: {
       home: "Home",
-      drugLicence: "Drug Licence",
+      drugLicence: "Licence & Pharmacists",
       pharmacists: "Pharmacist Details",
       medicineStock: "Medicine Stock",
       priceList: "Medicine Price List",
@@ -135,7 +135,7 @@ export const DICT = {
     hospitalBadge: "अस्पताल-आधारित फार्मेसी",
     nav: {
       home: "मुख्य पृष्ठ",
-      drugLicence: "ड्रग लाइसेंस",
+      drugLicence: "लाइसेंस एवं फार्मासिस्ट",
       pharmacists: "फार्मासिस्ट विवरण",
       medicineStock: "दवाओं का स्टॉक",
       priceList: "दवा मूल्य सूची",

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import type { PublicPharmacyPayload } from "@/lib/api";
 import { getDict, type Locale } from "@/lib/i18n";
 
@@ -11,86 +12,88 @@ export function Footer({ locale, pharmacy }: FooterProps) {
   const t = getDict(locale);
 
   return (
-    <footer className="no-print border-t border-[#dbe4ee] bg-[#f8fafc] text-[#0e1c33]">
-      <div className="mx-auto max-w-[1360px] px-4 sm:px-8 py-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <h3 className="font-serif text-lg font-medium text-[#0e1c33]">
-              {pharmacy
-                ? locale === "hi" && pharmacy.nameHi
-                  ? pharmacy.nameHi
-                  : pharmacy.name
-                : "UPFSDA Pharmacy Disclosure Platform"}
-            </h3>
+    <footer className="no-print border-t border-[#dae3ee] bg-[#f3f7fb] text-[#0e1c33]">
+      <div className="mx-auto max-w-[1380px] px-5 sm:px-8 py-14">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+          <div className="md:col-span-5 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0b1f3f] text-white">
+                <Plus className="h-4 w-4 stroke-[2.2]" />
+              </span>
+              <span className="font-serif text-[24px] leading-none text-[#0e1c33]">
+                {pharmacy
+                  ? locale === "hi" && pharmacy.nameHi
+                    ? pharmacy.nameHi
+                    : pharmacy.name
+                  : "UPFSDA Pharmacy Disclosure"}
+              </span>
+            </div>
             {pharmacy && (
-              <p className="mt-2 text-xs leading-relaxed text-[#475569]">
+              <p className="text-[14px] leading-[1.6] text-[#5a6a80] max-w-md">
                 {locale === "hi" && pharmacy.fullAddressHi
                   ? pharmacy.fullAddressHi
                   : pharmacy.fullAddress}
               </p>
             )}
             {pharmacy && (
-              <p className="mt-2 text-xs text-[#475569]">
+              <p className="text-[13px] font-medium text-[#0e1c33]">
                 {pharmacy.phone} · {pharmacy.email}
               </p>
             )}
           </div>
 
-          <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+          <div className="md:col-span-3">
+            <h4 className="text-[12px] font-semibold uppercase tracking-wider text-[#5a6a80]">
               {locale === "hi" ? "सार्वजनिक प्रकटीकरण" : "Public Disclosures"}
             </h4>
-            <ul className="mt-3 space-y-2 text-xs">
+            <ul className="mt-4 space-y-2.5 text-[14px]">
               <li>
-                <Link href="/drug-license" className="hover:text-[#0f766e]">
+                <Link href="/drug-license" className="hover:text-[#e4682c] transition-colors">
                   {t.nav.drugLicence}
                 </Link>
               </li>
               <li>
-                <Link href="/pharmacists" className="hover:text-[#0f766e]">
-                  {t.nav.pharmacists}
-                </Link>
-              </li>
-              <li>
-                <Link href="/medicine-stock" className="hover:text-[#0f766e]">
+                <Link href="/medicine-stock" className="hover:text-[#e4682c] transition-colors">
                   {t.nav.medicineStock}
                 </Link>
               </li>
               <li>
-                <Link href="/mandatory-disclosures" className="hover:text-[#0f766e]">
+                <Link
+                  href="/mandatory-disclosures"
+                  className="hover:text-[#e4682c] transition-colors"
+                >
                   {t.nav.disclosures}
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-[#e4682c] transition-colors">
+                  {t.nav.contact}
                 </Link>
               </li>
             </ul>
           </div>
 
-          <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
-              {locale === "hi" ? "प्रबंधन एवं घोषणा" : "Administration & Notice"}
+          <div className="md:col-span-4 space-y-3">
+            <h4 className="text-[12px] font-semibold uppercase tracking-wider text-[#5a6a80]">
+              {locale === "hi" ? "स्व-घोषणा" : "Disclosure Notice"}
             </h4>
-            <p className="mt-3 text-xs leading-relaxed text-[#475569]">
+            <p className="text-[13px] leading-[1.6] text-[#5a6a80]">
               {t.disclosures.declarationText}
             </p>
-            <div className="mt-3 flex gap-4 text-xs font-medium">
-              <Link href="/admin" className="text-[#0f766e] hover:underline">
-                {t.nav.adminPortal}
-              </Link>
-              <Link href="/super-admin" className="text-[#0b4f8a] hover:underline">
-                {t.nav.superAdmin}
-              </Link>
-            </div>
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-[#dbe4ee] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#475569]">
+        <div className="mt-10 pt-6 border-t border-[#dae3ee] flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-[#5a6a80]">
           <p>
-            <strong className="font-medium text-[#0e1c33]">{t.footer.developedBy}</strong>{" "}
+            <strong className="font-medium text-[#0e1c33]">
+              {t.footer.developedBy}
+            </strong>{" "}
             ·{" "}
             <a
               href="https://kodeeslabs.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#0b4f8a] hover:underline"
+              className="text-[#0b1f3f] hover:text-[#e4682c] underline underline-offset-4"
             >
               kodeeslabs.com
             </a>{" "}

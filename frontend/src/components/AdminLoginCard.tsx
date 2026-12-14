@@ -57,20 +57,23 @@ export function AdminLoginCard({
   };
 
   return (
-    <div className="mx-auto max-w-md my-12 rounded-2xl border border-[#dbe4ee] bg-white p-7 shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f766e] text-white">
-          <Lock className="h-5 w-5" />
+    <div className="mx-auto max-w-md my-10 rounded-3xl border border-[#dae3ee] bg-white p-8 shadow-sm">
+      <div className="flex items-center gap-3.5">
+        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0b1f3f] text-white">
+          <Lock className="h-4 w-4" />
         </div>
         <div>
-          <h1 className="font-serif text-2xl text-[#0e1c33]">{title}</h1>
-          <p className="text-xs text-[#475569]">{subtitle}</p>
+          <p className="font-script text-[22px] text-[#e4682c] leading-none">
+            secure access
+          </p>
+          <h1 className="font-serif text-[28px] leading-tight text-[#0e1c33]">{title}</h1>
         </div>
       </div>
+      <p className="mt-2 text-[13px] text-[#5a6a80]">{subtitle}</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div>
-          <label className="block text-xs font-medium text-[#475569] mb-1">
+          <label className="block text-[12px] font-medium text-[#5a6a80] mb-1.5">
             Email Address
           </label>
           <input
@@ -78,11 +81,11 @@ export function AdminLoginCard({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-[#dbe4ee] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+            className="w-full rounded-xl border border-[#dae3ee] px-3.5 py-2.5 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#0b1f3f]"
           />
         </div>
         <div>
-          <label className="block text-xs font-medium text-[#475569] mb-1">
+          <label className="block text-[12px] font-medium text-[#5a6a80] mb-1.5">
             Password
           </label>
           <input
@@ -90,12 +93,12 @@ export function AdminLoginCard({
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-[#dbe4ee] px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
+            className="w-full rounded-xl border border-[#dae3ee] px-3.5 py-2.5 text-[14px] focus:outline-none focus:ring-2 focus:ring-[#0b1f3f]"
           />
         </div>
 
         {error && (
-          <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
+          <p className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-[13px] text-red-700">
             {error}
           </p>
         )}
@@ -103,25 +106,25 @@ export function AdminLoginCard({
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-xl bg-[#0f766e] py-2.5 text-sm font-semibold text-white hover:bg-[#0d655e] disabled:opacity-50"
+          className="w-full rounded-full bg-[#0b1f3f] py-3 text-[14px] font-semibold text-white hover:bg-[#1d3661] transition-colors disabled:opacity-50"
         >
           {loading ? "Signing in..." : "Sign In"}
         </button>
       </form>
 
-      <div className="mt-6 pt-4 border-t border-[#dbe4ee] space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] flex items-center gap-1">
-          <ShieldCheck className="h-3.5 w-3.5 text-[#0f766e]" />
+      <div className="mt-6 pt-5 border-t border-[#dae3ee] space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#5a6a80] flex items-center gap-1.5">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#0b1f3f]" />
           Demo Accounts (Development)
         </p>
-        <div className="grid grid-cols-1 gap-1.5 text-xs">
+        <div className="grid grid-cols-1 gap-2 text-[12px]">
           <button
             type="button"
             onClick={() => {
               setEmail("rajesh@sharmamedical.in");
               setPassword("Sharma@2026");
             }}
-            className="text-left rounded-lg border border-[#dbe4ee] px-3 py-1.5 hover:bg-slate-50"
+            className="text-left rounded-xl border border-[#dae3ee] bg-[#f3f7fb] px-3.5 py-2 hover:bg-[#ddeffc] transition-colors"
           >
             <strong>Retail Owner:</strong> rajesh@sharmamedical.in / Sharma@2026
           </button>
@@ -131,7 +134,7 @@ export function AdminLoginCard({
               setEmail("admin@arogyahospital.in");
               setPassword("Arogya@2026");
             }}
-            className="text-left rounded-lg border border-[#dbe4ee] px-3 py-1.5 hover:bg-slate-50"
+            className="text-left rounded-xl border border-[#dae3ee] bg-[#f3f7fb] px-3.5 py-2 hover:bg-[#ddeffc] transition-colors"
           >
             <strong>Hospital Owner:</strong> admin@arogyahospital.in / Arogya@2026
           </button>
@@ -141,7 +144,7 @@ export function AdminLoginCard({
               setEmail("superadmin@kodeeslabs.com");
               setPassword("Kodees@2026");
             }}
-            className="text-left rounded-lg border border-[#dbe4ee] px-3 py-1.5 hover:bg-slate-50"
+            className="text-left rounded-xl border border-[#dae3ee] bg-[#f3f7fb] px-3.5 py-2 hover:bg-[#ddeffc] transition-colors"
           >
             <strong>Super Admin:</strong> superadmin@kodeeslabs.com / Kodees@2026
           </button>

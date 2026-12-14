@@ -94,6 +94,8 @@ model Pharmacy {
   qrCode                    QRCode?
   checklists                DisclosureChecklist[]
   notifications             Notification[]
+  purchases                 PurchaseEntry[]
+  counterBills              CounterBill[]
 }
 
 model PharmacyBranch {
@@ -380,4 +382,74 @@ model SupportTicket {
   createdBy String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model PurchaseEntry {
+  id              String         @id @default(cuid())
+  pharmacyId      String
+  pharmacy        Pharmacy       @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  supplierName    String
+  supplierGstin   String?
+  supplierDlNo    String?
+  invoiceNumber   String
+  invoiceDate     String
+  paymentStatus   String         @default("PAID") // PAID | CREDIT
+  totalAmount     Float          @default(0)
+  notes           String?
+  createdBy       String
+  createdAt       DateTime       @default(now())
+  items           PurchaseItem[]
+
+  @@index([pharmacyId, createdAt])
+}
+
+model PurchaseItem {
+  id            String        @id @default(cuid())
+  purchaseId    String
+  purchase      PurchaseEntry @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  medicineId    String
+  medicineName  String
+  batchNumber   String?
+  expiryDate    String?
+  quantity      Int
+  ptr           Float
+  mrp           Float
+  sellingPrice  Float
+  lineTotal     Float
+}
+
+model CounterBill {
+  id              String            @id @default(cuid())
+  pharmacyId      String
+  pharmacy        Pharmacy          @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  billNumber      String
+  customerName    String?
+  customerPhone   String?
+  doctorName      String?
+  paymentMode     String            @default("CASH") // CASH | UPI | CARD
+  subtotal        Float
+  discountAmount  Float             @default(0)
+  taxAmount       Float             @default(0)
+  grandTotal      Float
+  deductedStock   Boolean           @default(true)
+  createdBy       String
+  createdAt       DateTime          @default(now())
+  items           CounterBillItem[]
+
+  @@index([pharmacyId, createdAt])
+}
+
+model CounterBillItem {
+  id            String      @id @default(cuid())
+  billId        String
+  bill          CounterBill @relation(fields: [billId], references: [id], onDelete: Cascade)
+  medicineId    String
+  medicineName  String
+  strength      String?
+  batchNumber   String?
+  quantity      Int
+  unitPrice     Float
+  mrp           Float
+  gstPercent    Float       @default(5)
+  lineTotal     Float
 }

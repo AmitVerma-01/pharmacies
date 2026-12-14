@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Download, Printer, Search } from "lucide-react";
 import { getDict, type Locale } from "@/lib/i18n";
 import { formatIST } from "@/lib/time";
+import { PaginationBar } from "@/components/PaginationBar";
 
 interface StockItem {
   id: string;
@@ -39,14 +40,13 @@ export function StockExplorer({
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("name_asc");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<StockItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [total, setTotal] = useState(0);
   const [lastPublishedAt, setLastPublishedAt] = useState<string | null>(null);
   const [nextRecommended, setNextRecommended] = useState<string | null>(null);
-
-  const pageSize = 15;
 
   useEffect(() => {
     let active = true;
@@ -79,7 +79,7 @@ export function StockExplorer({
     return () => {
       active = false;
     };
-  }, [pharmacySlug, q, category, status, sort, page]);
+  }, [pharmacySlug, q, category, status, sort, page, pageSize]);
 
   const csvParams = new URLSearchParams({
     pharmacy: pharmacySlug,
@@ -90,56 +90,44 @@ export function StockExplorer({
     format: "csv",
   });
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
   return (
     <div className="space-y-6">
-      {/* Header & Actions */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-[#0e1c33]">
-            {t.stock.title}
-          </h1>
-          <p className="mt-1 text-sm text-[#475569]">
-            {pharmacyName} · {t.stock.subtitle}
-          </p>
-        </div>
-        <div className="no-print flex flex-wrap gap-2.5">
-          <a
-            href={`/api/public/stock?${csvParams.toString()}`}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#dbe4ee] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#0e1c33] hover:bg-slate-50"
-          >
-            <Download className="h-4 w-4 text-[#0f766e]" />
-            {t.cta.downloadCsv}
-          </a>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#dbe4ee] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#0e1c33] hover:bg-slate-50"
-          >
-            <Printer className="h-4 w-4 text-[#0b4f8a]" />
-            {t.cta.printList}
-          </button>
-        </div>
+      {/* Actions */}
+      <div className="no-print flex flex-wrap items-center justify-end gap-3">
+        <a
+          href={`/api/public/stock?${csvParams.toString()}`}
+          className="inline-flex items-center gap-2 rounded-full border border-[#dae3ee] bg-white px-4 py-2 text-[13px] font-medium text-[#0e1c33] hover:bg-[#f3f7fb] transition-colors"
+        >
+          <Download className="h-4 w-4 text-[#0b1f3f]" />
+          {t.cta.downloadCsv}
+        </a>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-full bg-[#0b1f3f] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#1d3661] transition-colors"
+        >
+          <Printer className="h-4 w-4" />
+          {t.cta.printList}
+        </button>
       </div>
 
       {/* Publication Timestamps */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-[#dbe4ee] bg-[#f8fafc] p-4">
-          <p className="text-xs text-[#475569]">{t.stock.lastPublished}</p>
-          <p className="mt-1 text-sm font-semibold text-[#0e1c33]">
+        <div className="rounded-3xl border border-[#dae3ee] bg-[#f3f7fb] p-5">
+          <p className="text-[12px] text-[#5a6a80]">{t.stock.lastPublished}</p>
+          <p className="mt-1 text-[15px] font-semibold text-[#0e1c33]">
             {formatIST(lastPublishedAt, locale)}
           </p>
         </div>
-        <div className="rounded-xl border border-[#dbe4ee] bg-[#f8fafc] p-4">
-          <p className="text-xs text-[#475569]">{t.stock.nextRecommended}</p>
-          <p className="mt-1 text-sm font-semibold text-[#0b4f8a]">
+        <div className="rounded-3xl border border-[#dae3ee] bg-[#ddeffc] p-5">
+          <p className="text-[12px] text-[#5a6a80]">{t.stock.nextRecommended}</p>
+          <p className="mt-1 text-[15px] font-semibold text-[#0b1f3f]">
             {formatIST(nextRecommended, locale)}
           </p>
         </div>
-        <div className="rounded-xl border border-[#dbe4ee] bg-[#f8fafc] p-4">
-          <p className="text-xs text-[#475569]">{t.stock.totalMedicines}</p>
-          <p className="mt-1 text-sm font-semibold text-[#0f766e]">{total}</p>
+        <div className="rounded-3xl border border-[#dae3ee] bg-[#e1f4eb] p-5">
+          <p className="text-[12px] text-[#5a6a80]">{t.stock.totalMedicines}</p>
+          <p className="mt-1 font-serif text-[28px] leading-none text-[#0e1c33]">{total}</p>
         </div>
       </div>
 
@@ -212,7 +200,7 @@ export function StockExplorer({
               <th className="px-4 py-3 font-semibold">Generic / Salt</th>
               <th className="px-4 py-3 font-semibold">Manufacturer</th>
               <th className="px-4 py-3 font-semibold">Form / Pack</th>
-              <th className="px-4 py-3 font-semibold">Category</th>
+              {/* <th className="px-4 py-3 font-semibold">Category</th> */}
               <th className="px-4 py-3 font-semibold text-right">Qty</th>
               <th className="px-4 py-3 font-semibold text-right">MRP (₹)</th>
               <th className="px-4 py-3 font-semibold text-right">Selling (₹)</th>
@@ -252,7 +240,7 @@ export function StockExplorer({
                     {item.dosageForm}
                     <span className="block">{item.packSize}</span>
                   </td>
-                  <td className="px-4 py-3 text-xs text-[#475569]">{item.category}</td>
+                  {/* <td className="px-4 py-3 text-xs text-[#475569]">{item.category}</td> */}
                   <td className="px-4 py-3 text-right font-mono text-[#0e1c33]">
                     {item.quantity}
                   </td>
@@ -285,31 +273,18 @@ export function StockExplorer({
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="no-print flex items-center justify-between text-xs text-[#475569]">
-          <span>
-            Page {page} of {totalPages} ({total} items)
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-[#dbe4ee] px-3 py-1.5 disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="rounded-lg border border-[#dbe4ee] px-3 py-1.5 disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
+      <PaginationBar
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        onPageChange={(next) => setPage(next)}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setPage(1);
+        }}
+        pageSizeOptions={[10, 15, 25, 50]}
+        itemLabel={locale === "hi" ? "दवाएं" : "medicines"}
+      />
 
       {/* Disclaimer */}
       <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">

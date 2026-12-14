@@ -253,6 +253,64 @@ export declare class AdminController {
             disclaimerHi: string;
             items: import("./disclosure.service").ChecklistItemResult[];
         };
+        purchases: ({
+            items: {
+                id: string;
+                medicineName: string;
+                quantity: number;
+                mrp: number;
+                sellingPrice: number;
+                medicineId: string;
+                ptr: number;
+                purchaseId: string;
+                batchNumber: string | null;
+                expiryDate: string | null;
+                lineTotal: number;
+            }[];
+        } & {
+            id: string;
+            createdAt: Date;
+            pharmacyId: string;
+            notes: string | null;
+            createdBy: string;
+            supplierName: string;
+            supplierGstin: string | null;
+            supplierDlNo: string | null;
+            invoiceNumber: string;
+            invoiceDate: string;
+            paymentStatus: string;
+            totalAmount: number;
+        })[];
+        bills: ({
+            items: {
+                id: string;
+                medicineName: string;
+                strength: string | null;
+                quantity: number;
+                mrp: number;
+                medicineId: string;
+                batchNumber: string | null;
+                lineTotal: number;
+                billId: string;
+                unitPrice: number;
+                gstPercent: number;
+            }[];
+        } & {
+            id: string;
+            createdAt: Date;
+            pharmacyId: string;
+            createdBy: string;
+            billNumber: string;
+            customerName: string | null;
+            customerPhone: string | null;
+            doctorName: string | null;
+            paymentMode: string;
+            subtotal: number;
+            discountAmount: number;
+            taxAmount: number;
+            grandTotal: number;
+            deductedStock: boolean;
+        })[];
     }>;
     updateProfile(req: Request & {
         user: AuthUser;
@@ -352,5 +410,111 @@ export declare class AdminController {
         priority: string;
     }): Promise<{
         id: string;
+    }>;
+    quickUpdateStock(req: Request & {
+        user: AuthUser;
+    }, pharmacyId: string | undefined, body: {
+        medicineId: string;
+        quantity: number;
+        availabilityStatus?: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK" | "NOT_CONFIRMED";
+        mrp?: number;
+        sellingPrice?: number;
+    }): Promise<{
+        ok: boolean;
+        quantity: number;
+        availabilityStatus: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK" | "NOT_CONFIRMED";
+    }>;
+    createPurchase(req: Request & {
+        user: AuthUser;
+    }, pharmacyId: string | undefined, body: {
+        supplierName: string;
+        supplierGstin?: string;
+        supplierDlNo?: string;
+        invoiceNumber: string;
+        invoiceDate: string;
+        paymentStatus: "PAID" | "CREDIT";
+        notes?: string;
+        items: Array<{
+            medicineId: string;
+            batchNumber?: string;
+            expiryDate?: string;
+            quantity: number;
+            ptr: number;
+            mrp: number;
+            sellingPrice: number;
+        }>;
+    }): Promise<{
+        items: {
+            id: string;
+            medicineName: string;
+            quantity: number;
+            mrp: number;
+            sellingPrice: number;
+            medicineId: string;
+            ptr: number;
+            purchaseId: string;
+            batchNumber: string | null;
+            expiryDate: string | null;
+            lineTotal: number;
+        }[];
+    } & {
+        id: string;
+        createdAt: Date;
+        pharmacyId: string;
+        notes: string | null;
+        createdBy: string;
+        supplierName: string;
+        supplierGstin: string | null;
+        supplierDlNo: string | null;
+        invoiceNumber: string;
+        invoiceDate: string;
+        paymentStatus: string;
+        totalAmount: number;
+    }>;
+    createBill(req: Request & {
+        user: AuthUser;
+    }, pharmacyId: string | undefined, body: {
+        customerName?: string;
+        customerPhone?: string;
+        doctorName?: string;
+        paymentMode: "CASH" | "UPI" | "CARD";
+        discountPercent?: number;
+        deductStock: boolean;
+        items: Array<{
+            medicineId: string;
+            batchNumber?: string;
+            quantity: number;
+            unitPrice: number;
+            gstPercent: number;
+        }>;
+    }): Promise<{
+        items: {
+            id: string;
+            medicineName: string;
+            strength: string | null;
+            quantity: number;
+            mrp: number;
+            medicineId: string;
+            batchNumber: string | null;
+            lineTotal: number;
+            billId: string;
+            unitPrice: number;
+            gstPercent: number;
+        }[];
+    } & {
+        id: string;
+        createdAt: Date;
+        pharmacyId: string;
+        createdBy: string;
+        billNumber: string;
+        customerName: string | null;
+        customerPhone: string | null;
+        doctorName: string | null;
+        paymentMode: string;
+        subtotal: number;
+        discountAmount: number;
+        taxAmount: number;
+        grandTotal: number;
+        deductedStock: boolean;
     }>;
 }

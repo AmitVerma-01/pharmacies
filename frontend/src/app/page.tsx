@@ -1,21 +1,12 @@
 import Link from "next/link";
-import {
-  Building2,
-  CalendarClock,
-  CheckCircle2,
-  Clock,
-  FileBadge2,
-  MapPin,
-  Navigation,
-  Phone,
-  Pill,
-  ShieldAlert,
-  Store,
-  UserCheck,
-} from "lucide-react";
+import { CalendarClock, Clock, FileBadge2, Phone, ShieldAlert, UserCheck } from "lucide-react";
 import { fetchPublicPharmacyContext, resolveServerLocale } from "@/lib/api";
 import { getDict } from "@/lib/i18n";
 import { formatIST } from "@/lib/time";
+import { IndianHeroSection } from "@/components/home/IndianHeroSection";
+import { PillButton } from "@/components/PillButton";
+import { Reveal } from "@/components/MotionProvider";
+import { FaqSection } from "@/components/FaqSection";
 
 const BACKEND_API = (process.env.BACKEND_URL || "http://127.0.0.1:4000") + "/api";
 
@@ -30,7 +21,6 @@ export default async function HomePage({
   const t = getDict(locale);
   const { pharmacy, licences, pharmacists, settings } = ctx;
 
-  // Fetch quick stock preview from published snapshot
   let stockPreview: Array<{
     id: string;
     medicineName: string;
@@ -87,6 +77,49 @@ export default async function HomePage({
     openingHours: pharmacy.openingHours,
   };
 
+  const homeFaqs =
+    locale === "hi"
+      ? [
+          {
+            id: "faq-1",
+            question: "क्या दवाओं का स्टॉक और लाइसेंस देखने के लिए लॉगिन आवश्यक है?",
+            answer:
+              "नहीं। सभी वैधानिक जानकारी, ड्रग लाइसेंस विवरण, फार्मासिस्ट जानकारी और साप्ताहिक दवा स्टॉक बिना किसी पंजीकरण के सार्वजनिक रूप से उपलब्ध है।",
+          },
+          {
+            id: "faq-2",
+            question: "स्टॉक की जानकारी कितनी बार अपडेट की जाती है?",
+            answer:
+              "फार्मेसी द्वारा साप्ताहिक रूप से स्टॉक स्नैपशॉट प्रकाशित किया जाता है और प्रकाशन समय (IST) पृष्ठ पर स्पष्ट रूप से दिखाया जाता है।",
+          },
+          {
+            id: "faq-3",
+            question: "क्या यह जानकारी वास्तविक समय (real-time) काउंटर स्टॉक दर्शाती है?",
+            answer:
+              "नहीं। प्रकाशित स्टॉक नवीनतम साप्ताहिक स्नैपशॉट पर आधारित है और काउंटर पर वास्तविक समय की उपलब्धता से भिन्न हो सकता है।",
+          },
+        ]
+      : [
+          {
+            id: "faq-1",
+            question: "Do visitors need to log in to view drug licences or medicine stock?",
+            answer:
+              "No. All statutory disclosures—including drug licence numbers, registered pharmacist details, licensed premises, and published medicine stock—are publicly accessible without registration.",
+          },
+          {
+            id: "faq-2",
+            question: "How often is the medicine stock list updated?",
+            answer:
+              "The pharmacy publishes a weekly inventory snapshot with exact Asia/Kolkata (IST) publication and review timestamps.",
+          },
+          {
+            id: "faq-3",
+            question: "Does the published stock reflect real-time counter availability?",
+            answer:
+              "Published stock represents the latest weekly snapshot uploaded by the pharmacy and may not reflect real-time counter availability.",
+          },
+        ];
+
   return (
     <>
       <script
@@ -94,228 +127,205 @@ export default async function HomePage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaOrg) }}
       />
 
-      {/* Clean Public Statutory Header Section */}
-      <section className="bg-white border-b border-[#dbe4ee]">
-        <div className="mx-auto max-w-[1360px] px-4 sm:px-8 py-10 sm:py-12">
-          <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ecfdf5] text-[#0f766e] px-3 py-1 border border-emerald-200">
-              {pharmacy.pharmacyType === "HOSPITAL" ? (
-                <Building2 className="h-3.5 w-3.5" />
-              ) : (
-                <Store className="h-3.5 w-3.5" />
-              )}
-              {pharmacy.pharmacyType === "HOSPITAL"
-                ? t.hospitalBadge
-                : t.retailBadge}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 text-[#0b4f8a] px-3 py-1 border border-blue-200">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              {t.home.publicAccessNote}
-            </span>
-          </div>
+      <IndianHeroSection
+        pharmacyName={displayName}
+        pharmacyTypeLabel={
+          pharmacy.pharmacyType === "HOSPITAL" ? t.hospitalBadge : t.retailBadge
+        }
+        address={displayAddress}
+        googleMapsUrl={pharmacy.googleMapsUrl}
+        viewStockLabel={t.cta.viewStock}
+        directionsLabel={t.cta.getDirections}
+        showPriceList={showPriceList}
+        priceListLabel={t.cta.viewPriceList}
+        locale={locale}
+      />
 
-          <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-8">
-              <h1 className="font-serif text-3xl sm:text-5xl text-[#0e1c33] tracking-tight leading-[1.12]">
-                {displayName}
-              </h1>
-              <p className="mt-3 flex items-start gap-2 text-sm sm:text-base text-[#475569] leading-relaxed">
-                <MapPin className="h-5 w-5 shrink-0 text-[#0f766e] mt-0.5" />
-                <span>{displayAddress}</span>
+      {/* Key Statutory Facts Strip */}
+      <section className="py-10 sm:py-14 bg-white">
+        <div className="mx-auto max-w-[1380px] px-5 sm:px-8">
+          <Reveal className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="rounded-3xl bg-[#f3f7fb] border border-[#dae3ee] p-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b1f3f] text-white">
+                <Phone className="h-4 w-4" />
+              </div>
+              <p className="mt-4 text-[13px] text-[#5a6a80]">{t.home.contactNumber}</p>
+              <p className="mt-1 font-serif text-[24px] text-[#0e1c33]">{pharmacy.phone}</p>
+            </div>
+
+            <div className="rounded-3xl bg-[#ddeffc] border border-[#dae3ee] p-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b1f3f] text-white">
+                <Clock className="h-4 w-4" />
+              </div>
+              <p className="mt-4 text-[13px] text-[#5a6a80]">{t.home.openingHours}</p>
+              <p className="mt-1 text-[16px] font-semibold text-[#0e1c33]">{displayHours}</p>
+            </div>
+
+            <div className="rounded-3xl bg-[#e1f4eb] border border-[#dae3ee] p-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b1f3f] text-white">
+                <CalendarClock className="h-4 w-4" />
+              </div>
+              <p className="mt-4 text-[13px] text-[#5a6a80]">{t.home.latestStockDate}</p>
+              <p className="mt-1 text-[15px] font-semibold text-[#0e1c33]">
+                {formatIST(pharmacy.lastStockPublishedAt, locale)}
               </p>
-
-              {/* Prominent Action Buttons */}
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  href="/medicine-stock"
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#0f766e] px-5 py-3 text-sm sm:text-base font-semibold text-white shadow-sm hover:bg-[#0d655e] transition-colors"
-                >
-                  <Pill className="h-4 w-4" />
-                  {t.cta.viewStock}
-                </Link>
-
-                {showPriceList && (
-                  <Link
-                    href="/price-list"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#0b4f8a] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#093f6e] transition-colors"
-                  >
-                    {t.cta.viewPriceList}
-                  </Link>
-                )}
-
-                {pharmacy.googleMapsUrl && (
-                  <a
-                    href={pharmacy.googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#dbe4ee] bg-white px-4 py-3 text-sm font-medium text-[#0e1c33] hover:bg-slate-50 transition-colors"
-                  >
-                    <Navigation className="h-4 w-4 text-[#0b4f8a]" />
-                    {t.cta.getDirections}
-                  </a>
-                )}
-              </div>
             </div>
 
-            {/* Quick Key Facts Card */}
-            <div className="lg:col-span-4 rounded-2xl border border-[#dbe4ee] bg-[#f8fafc] p-5 space-y-3.5 text-sm">
-              <div className="flex items-start gap-3">
-                <Phone className="h-4 w-4 text-[#0f766e] mt-1 shrink-0" />
-                <div>
-                  <p className="text-xs text-[#475569]">{t.home.contactNumber}</p>
-                  <p className="font-semibold text-[#0e1c33]">{pharmacy.phone}</p>
-                </div>
+            <div className="rounded-3xl bg-[#ece7fa] border border-[#dae3ee] p-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b1f3f] text-white">
+                <FileBadge2 className="h-4 w-4" />
               </div>
-              <div className="flex items-start gap-3">
-                <Clock className="h-4 w-4 text-[#0f766e] mt-1 shrink-0" />
-                <div>
-                  <p className="text-xs text-[#475569]">{t.home.openingHours}</p>
-                  <p className="font-medium text-[#0e1c33]">{displayHours}</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <CalendarClock className="h-4 w-4 text-[#0b4f8a] mt-1 shrink-0" />
-                <div>
-                  <p className="text-xs text-[#475569]">{t.home.latestStockDate}</p>
-                  <p className="font-semibold text-[#0b4f8a]">
-                    {formatIST(pharmacy.lastStockPublishedAt, locale)}
-                  </p>
-                </div>
-              </div>
+              <p className="mt-4 text-[13px] text-[#5a6a80]">{t.home.drugLicenceNumbers}</p>
+              <p className="mt-1 text-[15px] font-semibold text-[#0e1c33]">
+                {licences.length} Active · {pharmacists.length} Pharmacist(s)
+              </p>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* Statutory Snapshot: Licences & Pharmacists */}
-      <section className="bg-[#f8fafc] border-b border-[#dbe4ee] py-10">
-        <div className="mx-auto max-w-[1360px] px-4 sm:px-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Drug Licences Summary */}
-          <div className="rounded-2xl border border-[#dbe4ee] bg-white p-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 font-serif text-xl text-[#0e1c33]">
-                <FileBadge2 className="h-5 w-5 text-[#0f766e]" />
-                {t.home.drugLicenceNumbers}
-              </h2>
+      {/* Licences & Pharmacists Two-Column Editorial Cards */}
+      <section className="py-10 sm:py-14 bg-[#f3f7fb] border-y border-[#dae3ee]">
+        <div className="mx-auto max-w-[1380px] px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <Reveal className="rounded-3xl bg-white border border-[#dae3ee] p-7 sm:p-9">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="font-script text-[26px] text-[#e4682c] leading-none">
+                  licensed care
+                </p>
+                <h2 className="mt-1 font-serif text-[32px] text-[#0e1c33]">
+                  {t.home.drugLicenceNumbers}
+                </h2>
+              </div>
               <Link
                 href="/drug-license"
-                className="text-xs font-semibold text-[#0b4f8a] hover:underline"
+                className="text-[13px] font-semibold text-[#0b1f3f] hover:text-[#e4682c]"
               >
                 {locale === "hi" ? "सभी देखें →" : "View all →"}
               </Link>
             </div>
-            <div className="mt-4 space-y-3">
+
+            <div className="mt-6 space-y-3">
               {licences.map((lic) => (
                 <div
                   key={lic.id}
-                  className="rounded-xl border border-[#dbe4ee] bg-[#f8fafc] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="rounded-2xl border border-[#dae3ee] bg-[#f3f7fb] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div>
-                    <p className="text-sm font-semibold text-[#0e1c33]">
+                    <p className="text-[15px] font-semibold text-[#0e1c33]">
                       {lic.licenceNumber}
                     </p>
-                    <p className="text-xs text-[#475569]">{lic.formType}</p>
+                    <p className="text-[13px] text-[#5a6a80]">{lic.formType}</p>
                   </div>
-                  <span className="self-start sm:self-center rounded-full bg-emerald-50 text-[#0f766e] border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold">
+                  <span className="self-start sm:self-center rounded-full bg-[#e1f4eb] text-[#0e1c33] px-3 py-1 text-[11px] font-semibold">
                     {lic.status}
                   </span>
                 </div>
               ))}
             </div>
-          </div>
+          </Reveal>
 
-          {/* Registered Pharmacists Summary */}
-          <div className="rounded-2xl border border-[#dbe4ee] bg-white p-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 font-serif text-xl text-[#0e1c33]">
-                <UserCheck className="h-5 w-5 text-[#0f766e]" />
-                {t.home.registeredPharmacists}
-              </h2>
+          <Reveal delay={0.08} className="rounded-3xl bg-white border border-[#dae3ee] p-7 sm:p-9">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="font-script text-[26px] text-[#e4682c] leading-none">
+                  qualified staff
+                </p>
+                <h2 className="mt-1 font-serif text-[32px] text-[#0e1c33]">
+                  {t.home.registeredPharmacists}
+                </h2>
+              </div>
               <Link
-                href="/pharmacists"
-                className="text-xs font-semibold text-[#0b4f8a] hover:underline"
+                href="/drug-license#pharmacists"
+                className="text-[13px] font-semibold text-[#0b1f3f] hover:text-[#e4682c]"
               >
                 {locale === "hi" ? "सभी देखें →" : "View all →"}
               </Link>
             </div>
-            <div className="mt-4 space-y-3">
+
+            <div className="mt-6 space-y-3">
               {pharmacists.map((ph) => (
                 <div
                   key={ph.id}
-                  className="rounded-xl border border-[#dbe4ee] bg-[#f8fafc] px-4 py-3 flex items-center justify-between gap-3"
+                  className="rounded-2xl border border-[#dae3ee] bg-[#f3f7fb] px-5 py-4 flex items-center justify-between gap-3"
                 >
-                  <div>
-                    <p className="text-sm font-semibold text-[#0e1c33]">
-                      {locale === "hi" && ph.fullNameHi ? ph.fullNameHi : ph.fullName}
-                    </p>
-                    <p className="text-xs text-[#475569]">
-                      {ph.qualification} · {ph.designation}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#ddeffc] text-[#0b1f3f]">
+                      <UserCheck className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="text-[15px] font-semibold text-[#0e1c33]">
+                        {locale === "hi" && ph.fullNameHi ? ph.fullNameHi : ph.fullName}
+                      </p>
+                      <p className="text-[13px] text-[#5a6a80]">
+                        {ph.qualification} · {ph.designation}
+                      </p>
+                    </div>
                   </div>
-                  <span className="rounded-md bg-blue-50 text-[#0b4f8a] border border-blue-200 px-2.5 py-1 text-xs font-mono font-semibold">
+                  <span className="rounded-full bg-white border border-[#dae3ee] px-3 py-1 text-[12px] font-mono font-semibold text-[#0b1f3f]">
                     {ph.registrationNumber}
                   </span>
                 </div>
               ))}
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* Quick Medicine Stock Preview */}
-      <section className="bg-white py-10 border-b border-[#dbe4ee]">
-        <div className="mx-auto max-w-[1360px] px-4 sm:px-8">
+      <section className="py-14 sm:py-16 bg-white">
+        <div className="mx-auto max-w-[1380px] px-5 sm:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <h2 className="font-serif text-2xl sm:text-3xl text-[#0e1c33]">
+              <p className="font-script text-[26px] text-[#e4682c] leading-none">
+                weekly inventory
+              </p>
+              <h2 className="mt-1 font-serif text-[34px] sm:text-[42px] leading-[1.1] text-[#0e1c33]">
                 {t.home.quickInventoryTitle}
               </h2>
-              <p className="mt-1 text-sm text-[#475569]">
+              <p className="mt-2 text-[15px] text-[#5a6a80]">
                 {t.home.quickInventorySubtitle} ({totalStockCount}{" "}
                 {locale === "hi" ? "दवाएं सूचीबद्ध" : "medicines listed"})
               </p>
             </div>
-            <Link
-              href="/medicine-stock"
-              className="inline-flex items-center justify-center rounded-xl bg-[#0f766e] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0d655e]"
-            >
+            <PillButton href="/medicine-stock" variant="navy">
               {t.cta.viewStock}
-            </Link>
+            </PillButton>
           </div>
 
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-[#dbe4ee]">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#f8fafc] border-b border-[#dbe4ee] text-xs uppercase text-[#475569]">
+          <div className="mt-8 overflow-x-auto rounded-3xl border border-[#dae3ee] bg-white">
+            <table className="w-full text-left text-[14px]">
+              <thead className="bg-[#f3f7fb] border-b border-[#dae3ee] text-[12px] uppercase tracking-wider text-[#5a6a80]">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Medicine</th>
-                  <th className="px-4 py-3 font-semibold">Generic / Salt</th>
-                  <th className="px-4 py-3 font-semibold">Manufacturer</th>
-                  <th className="px-4 py-3 font-semibold text-right">MRP (₹)</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-6 py-4 font-semibold">Medicine</th>
+                  <th className="px-6 py-4 font-semibold">Generic / Salt</th>
+                  <th className="px-6 py-4 font-semibold">Manufacturer</th>
+                  <th className="px-6 py-4 font-semibold text-right">MRP (₹)</th>
+                  <th className="px-6 py-4 font-semibold">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#dbe4ee]">
+              <tbody className="divide-y divide-[#dae3ee]">
                 {stockPreview.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-medium text-[#0e1c33]">
+                  <tr key={item.id} className="hover:bg-[#f3f7fb]/60 transition-colors">
+                    <td className="px-6 py-4 font-medium text-[#0e1c33]">
                       {item.medicineName}
-                      <span className="block text-xs text-[#475569] font-normal">
+                      <span className="block text-[12px] text-[#5a6a80] font-normal">
                         {item.strength}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[#475569]">{item.genericName}</td>
-                    <td className="px-4 py-3 text-[#475569]">{item.manufacturer}</td>
-                    <td className="px-4 py-3 text-right font-medium text-[#0e1c33]">
+                    <td className="px-6 py-4 text-[#5a6a80]">{item.genericName}</td>
+                    <td className="px-6 py-4 text-[#5a6a80]">{item.manufacturer}</td>
+                    <td className="px-6 py-4 text-right font-semibold text-[#0e1c33]">
                       ₹{item.mrp.toFixed(2)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-6 py-4">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`inline-flex rounded-full px-3 py-1 text-[12px] font-semibold ${
                           item.availabilityStatus === "IN_STOCK"
-                            ? "bg-emerald-50 text-[#0f766e]"
+                            ? "bg-[#e1f4eb] text-[#0e1c33]"
                             : item.availabilityStatus === "LOW_STOCK"
-                              ? "bg-amber-50 text-amber-800"
-                              : "bg-red-50 text-red-700"
+                              ? "bg-[#fce7eb] text-[#9f1239]"
+                              : "bg-red-100 text-red-800"
                         }`}
                       >
                         {t.stock.statuses[
@@ -328,36 +338,38 @@ export default async function HomePage({
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-xs text-[#475569]">{t.stock.disclaimer}</p>
+          <p className="mt-3 text-[13px] text-[#5a6a80]">{t.stock.disclaimer}</p>
         </div>
       </section>
 
-      {/* Mandatory Disclosure Banner */}
-      <section className="bg-[#f8fafc] py-10">
-        <div className="mx-auto max-w-[1360px] px-4 sm:px-8">
-          <div className="rounded-2xl border border-[#dbe4ee] bg-white p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      {/* Mandatory Disclosure Highlight Banner */}
+      <section className="py-10 bg-white">
+        <div className="mx-auto max-w-[1380px] px-5 sm:px-8">
+          <Reveal className="rounded-3xl bg-[#ddeffc] p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0b4f8a]">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0b1f3f] text-white">
                 <ShieldAlert className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="font-serif text-2xl text-[#0e1c33]">
+                <p className="font-script text-[24px] text-[#e4682c] leading-none">
+                  public transparency
+                </p>
+                <h2 className="mt-1 font-serif text-[30px] sm:text-[36px] leading-[1.1] text-[#0e1c33]">
                   {t.home.mandatorySectionTitle}
                 </h2>
-                <p className="mt-1 text-sm text-[#475569] max-w-2xl">
+                <p className="mt-2 text-[15px] text-[#5a6a80] max-w-2xl">
                   {t.home.mandatorySectionSubtitle}
                 </p>
               </div>
             </div>
-            <Link
-              href="/mandatory-disclosures"
-              className="shrink-0 rounded-xl border border-[#0b4f8a] px-5 py-2.5 text-sm font-semibold text-[#0b4f8a] hover:bg-blue-50 transition-colors"
-            >
+            <PillButton href="/mandatory-disclosures" variant="navy">
               {t.cta.viewDisclosures}
-            </Link>
-          </div>
+            </PillButton>
+          </Reveal>
         </div>
       </section>
+
+      <FaqSection items={homeFaqs} />
     </>
   );
 }

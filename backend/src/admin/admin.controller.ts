@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Patch,
   Post,
   Put,
   Query,
@@ -222,5 +223,72 @@ export class AdminController {
     @Body() body: { subject: string; message: string; priority: string }
   ) {
     return this.adminService.createTicket(req.user, pharmacyId, body);
+  }
+
+  @Patch("inventory/stock")
+  async quickUpdateStock(
+    @Req() req: Request & { user: AuthUser },
+    @Query("pharmacyId") pharmacyId: string | undefined,
+    @Body()
+    body: {
+      medicineId: string;
+      quantity: number;
+      availabilityStatus?: "IN_STOCK" | "LOW_STOCK" | "OUT_OF_STOCK" | "NOT_CONFIRMED";
+      mrp?: number;
+      sellingPrice?: number;
+    }
+  ) {
+    return this.adminService.quickUpdateStock(req.user, pharmacyId, body);
+  }
+
+  @Post("purchases")
+  async createPurchase(
+    @Req() req: Request & { user: AuthUser },
+    @Query("pharmacyId") pharmacyId: string | undefined,
+    @Body()
+    body: {
+      supplierName: string;
+      supplierGstin?: string;
+      supplierDlNo?: string;
+      invoiceNumber: string;
+      invoiceDate: string;
+      paymentStatus: "PAID" | "CREDIT";
+      notes?: string;
+      items: Array<{
+        medicineId: string;
+        batchNumber?: string;
+        expiryDate?: string;
+        quantity: number;
+        ptr: number;
+        mrp: number;
+        sellingPrice: number;
+      }>;
+    }
+  ) {
+    return this.adminService.createPurchaseEntry(req.user, pharmacyId, body);
+  }
+
+  @Post("bills")
+  async createBill(
+    @Req() req: Request & { user: AuthUser },
+    @Query("pharmacyId") pharmacyId: string | undefined,
+    @Body()
+    body: {
+      customerName?: string;
+      customerPhone?: string;
+      doctorName?: string;
+      paymentMode: "CASH" | "UPI" | "CARD";
+      discountPercent?: number;
+      deductStock: boolean;
+      items: Array<{
+        medicineId: string;
+        batchNumber?: string;
+        quantity: number;
+        unitPrice: number;
+        gstPercent: number;
+      }>;
+    }
+  ) {
+    return this.adminService.createCounterBill(req.user, pharmacyId, body);
   }
 }

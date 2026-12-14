@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Inter, Noto_Sans_Devanagari } from "next/font/google";
+import {
+  Instrument_Serif,
+  Inter,
+  Caveat,
+  Noto_Sans_Devanagari,
+} from "next/font/google";
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { PublicOnly } from "@/components/PublicChrome";
 import { fetchPublicPharmacyContext, resolveServerLocale } from "@/lib/api";
 
 const instrumentSerif = Instrument_Serif({
@@ -17,6 +23,13 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const caveat = Caveat({
+  variable: "--font-caveat",
+  subsets: ["latin"],
+  weight: ["500", "600"],
   display: "swap",
 });
 
@@ -43,6 +56,7 @@ export async function generateMetadata(): Promise<Metadata> {
       openGraph: {
         title,
         description,
+        images: ["/images/og-image.png"],
         type: "website",
         locale: "en_IN",
       },
@@ -73,13 +87,15 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${instrumentSerif.variable} ${inter.variable} ${devanagari.variable} h-full`}
+      className={`${instrumentSerif.variable} ${inter.variable} ${caveat.variable} ${devanagari.variable} h-full`}
     >
       <body className="min-h-full flex flex-col bg-white text-[#0e1c33]">
         <MotionProvider>
-          {ctx && <Navbar context={ctx} locale={locale} />}
+          <PublicOnly>{ctx && <Navbar context={ctx} locale={locale} />}</PublicOnly>
           <main className="flex-1">{children}</main>
-          <Footer locale={locale} pharmacy={ctx?.pharmacy} />
+          <PublicOnly>
+            <Footer locale={locale} pharmacy={ctx?.pharmacy} />
+          </PublicOnly>
         </MotionProvider>
       </body>
     </html>
