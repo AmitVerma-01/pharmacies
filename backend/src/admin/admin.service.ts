@@ -1,0 +1,959 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from "@nestjs/common";
+import ExcelJS from "exceljs";
+import { PrismaService } from "../prisma/prisma.service";
+import { AuthService } from "../auth/auth.service";
+import type { AuthUser } from "../auth/auth.types";
+import { DisclosureService } from "./disclosure.service";
+import { addDays, getStockFreshness } from "../common/time";
+import { parseSpreadsheetBuffer, validateAndMapRows } from "./import-parser";
+
+@Injectable()
+export class AdminService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
+    private readonly disclosureService: DisclosureService
+  ) {}
+
+  async resolveAdminPharmacy(user: AuthUser, requestedPharmacyId?: string) {
+    let pharmacy = null;
+    if (user.role === "SUPER_ADMIN") {
+      pharmacy = requestedPharmacyId
+        ? await this.prisma.pharmacy.findUnique({ where: { id: requestedPharmacyId } })
+        : await this.prisma.pharmacy.findFirst({ orderBy: { createdAt: "asc" } });
+    } else {
+      if (!user.tenantId) {
+        throw new NotFoundException("No tenant bound to user account");
+      }
+      pharmacy = await this.prisma.pharmacy.findUnique({
+        where: { tenantId: user.tenantId },
+      });
+    }
+
+    if (!pharmacy) {
+      throw new NotFoundException("Pharmacy not found");
+    }
+
+    this.authService.assertTenantAccess(user, pharmacy.tenantId);
+    return pharmacy;
+  }
+
+  async getOverview(user: AuthUser, pharmacyId?: string) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const pid = pharmacy.id;
+    const tid = pharmacy.tenantId;
+
+    const [
+      licences,
+      pharmacists,
+      medicines,
+      snapshots,
+      priceHistory,
+      importJobs,
+      settings,
+      domains,
+      qrCode,
+      tickets,
+      notifications,
+      readiness,
+    ] = await Promise.all([
+      this.prisma.drugLicence.findMany({
+        where: { pharmacyId: pid },
+        orderBy: { createdAt: "desc" },
+      }),
+      this.prisma.pharmacist.findMany({
+        where: { pharmacyId: pid },
+        include: { consent: true },
+        orderBy: { createdAt: "desc" },
+      }),
+      this.prisma.medicine.findMany({
+        where: { pharmacyId: pid },
+        include: { inventory: true, price: true },
+        orderBy: { medicineName: "asc" },
+      }),
+      this.prisma.inventorySnapshot.findMany({
+        where: { pharmacyId: pid },
+        orderBy: { versionNumber: "desc" },
+        take: 20,
+      }),
+      this.prisma.priceHistory.findMany({
+        where: { pharmacyId: pid },
+        include: { medicine: { select: { medicineName: true } } },
+        orderBy: { changedAt: "desc" },
+        take: 40,
+      }),
+      this.prisma.importJob.findMany({
+        where: { pharmacyId: pid },
+        orderBy: { createdAt: "desc" },
+        take: 15,
+      }),
+      this.prisma.websiteSettings.findUnique({ where: { pharmacyId: pid } }),
+      this.prisma.domain.findMany({
+        where: { pharmacyId: pid },
+        orderBy: { isPrimary: "desc" },
+      }),
+      this.prisma.qRCode.findUnique({ where: { pharmacyId: pid } }),
+      this.prisma.supportTicket.findMany({
+        where: { tenantId: tid },
+        orderBy: { createdAt: "desc" },
+      }),
+      this.prisma.notification.findMany({
+        where: { OR: [{ pharmacyId: pid }, { pharmacyId: null }] },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+      }),
+      this.disclosureService.evaluateReadiness(pid),
+    ]);
+
+    const inventory = medicines.map((m) => ({
+      ...m,
+      quantity: m.inventory?.quantity ?? 0,
+      availabilityStatus: m.inventory?.availabilityStatus ?? "NOT_CONFIRMED",
+      mrp: m.inventory?.mrp ?? 0,
+      sellingPrice: m.inventory?.sellingPrice ?? 0,
+      isDraft: m.inventory?.isDraft ?? false,
+      lastUpdatedAt: m.inventory?.lastUpdatedAt ?? m.updatedAt,
+      unitType: m.price?.unitType ?? "Strip",
+      ptr: m.price?.ptr ?? null,
+      ptc: m.price?.ptc ?? null,
+      isIllustrativeDemo: m.price?.isIllustrativeDemo ?? false,
+    }));
+
+    const stats = {
+      totalMedicines: inventory.length,
+      availableMedicines: inventory.filter((i) => i.availabilityStatus !== "OUT_OF_STOCK").length,
+      outOfStockMedicines: inventory.filter((i) => i.availabilityStatus === "OUT_OF_STOCK").length,
+      draftChanges: inventory.filter((i) => i.isDraft).length,
+      registeredPharmacists: pharmacists.length,
+      activeLicences: licences.filter((l) => l.status === "ACTIVE").length,
+      freshness: getStockFreshness(pharmacy.lastStockPublishedAt),
+    };
+
+    return {
+      session: user,
+      pharmacy,
+      stats,
+      licences,
+      pharmacists: pharmacists.map((p) => ({
+        ...p,
+        consentGranted: Boolean(p.consent?.consentGranted),
+        consentPhotoGranted: Boolean(p.consent?.consentPhotoGranted),
+      })),
+      inventory,
+      snapshots,
+      priceHistory: priceHistory.map((h) => ({
+        ...h,
+        medicineName: h.medicine.medicineName,
+      })),
+      importJobs,
+      settings,
+      domains,
+      qrCode,
+      tickets,
+      notifications,
+      readiness,
+    };
+  }
+
+  async updateProfile(user: AuthUser, pharmacyId: string | undefined, data: Record<string, unknown>) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const fullAddress = `${data.shopBuildingNo}, ${data.street}, ${data.locality}, ${data.city}, ${data.district}, ${data.state} - ${data.pinCode}`;
+
+    await this.prisma.pharmacy.update({
+      where: { id: pharmacy.id },
+      data: {
+        name: String(data.name),
+        nameHi: data.nameHi ? String(data.nameHi) : null,
+        pharmacyType: String(data.pharmacyType),
+        licenceHolderName: String(data.licenceHolderName),
+        phone: String(data.phone),
+        email: String(data.email),
+        openingHours: String(data.openingHours),
+        openingHoursHi: data.openingHoursHi ? String(data.openingHoursHi) : null,
+        shopBuildingNo: String(data.shopBuildingNo),
+        street: String(data.street),
+        locality: String(data.locality),
+        city: String(data.city),
+        district: String(data.district),
+        state: String(data.state),
+        pinCode: String(data.pinCode),
+        fullAddress,
+        googleMapsUrl: data.googleMapsUrl ? String(data.googleMapsUrl) : null,
+      },
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "PHARMACY_PROFILE_UPDATED",
+      entityType: "Pharmacy",
+      entityId: pharmacy.id,
+    });
+
+    return { ok: true };
+  }
+
+  async addLicence(user: AuthUser, pharmacyId: string | undefined, data: Record<string, unknown>) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const created = await this.prisma.drugLicence.create({
+      data: {
+        pharmacyId: pharmacy.id,
+        firmName: String(data.firmName),
+        holderName: String(data.holderName),
+        licenceNumber: String(data.licenceNumber),
+        formType: String(data.formType),
+        issuingAuthority: String(data.issuingAuthority),
+        issueDate: String(data.issueDate),
+        validUntil: data.validUntil ? String(data.validUntil) : null,
+        retentionFeeNote: data.retentionFeeNote ? String(data.retentionFeeNote) : null,
+        premisesAddress: String(data.premisesAddress),
+        status: String(data.status || "ACTIVE"),
+        documentFileName: data.documentFileName ? String(data.documentFileName) : null,
+        publishDocumentPublicly: Boolean(data.publishDocumentPublicly),
+      },
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "DRUG_LICENCE_CREATED",
+      entityType: "DrugLicence",
+      entityId: created.id,
+      details: { licenceNumber: created.licenceNumber, formType: created.formType },
+    });
+
+    return { id: created.id };
+  }
+
+  async deleteLicence(user: AuthUser, pharmacyId: string | undefined, id: string) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const res = await this.prisma.drugLicence.deleteMany({
+      where: { id, pharmacyId: pharmacy.id },
+    });
+    if (res.count === 0) throw new NotFoundException("Licence not found");
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "DRUG_LICENCE_DELETED",
+      entityType: "DrugLicence",
+      entityId: id,
+    });
+
+    return { ok: true };
+  }
+
+  async addPharmacist(user: AuthUser, pharmacyId: string | undefined, data: Record<string, unknown>) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const created = await this.prisma.pharmacist.create({
+      data: {
+        pharmacyId: pharmacy.id,
+        fullName: String(data.fullName),
+        fullNameHi: data.fullNameHi ? String(data.fullNameHi) : null,
+        photoUrl: data.photoUrl ? String(data.photoUrl) : "/images/pharmacist-consult.jpg",
+        registrationNumber: String(data.registrationNumber),
+        registrationAuthority: String(
+          data.registrationAuthority || "Uttar Pradesh Pharmacy Council (UPPC)"
+        ),
+        qualification: String(data.qualification),
+        designation: String(data.designation || "Registered Pharmacist"),
+        registrationValidUntil: data.registrationValidUntil
+          ? String(data.registrationValidUntil)
+          : null,
+        workingHours: String(data.workingHours),
+        appointmentStatus: String(data.appointmentStatus || "ACTIVE"),
+        consent: {
+          create: {
+            consentGranted: data.consentGranted !== false,
+            consentPhotoGranted: data.consentPhotoGranted !== false,
+            recordedBy: user.name,
+          },
+        },
+      },
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "PHARMACIST_ADDED",
+      entityType: "Pharmacist",
+      entityId: created.id,
+      details: { fullName: created.fullName, registrationNumber: created.registrationNumber },
+    });
+
+    return { id: created.id };
+  }
+
+  async deletePharmacist(user: AuthUser, pharmacyId: string | undefined, id: string) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const res = await this.prisma.pharmacist.deleteMany({
+      where: { id, pharmacyId: pharmacy.id },
+    });
+    if (res.count === 0) throw new NotFoundException("Pharmacist not found");
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "PHARMACIST_REMOVED",
+      entityType: "Pharmacist",
+      entityId: id,
+    });
+
+    return { ok: true };
+  }
+
+  async upsertMedicine(user: AuthUser, pharmacyId: string | undefined, d: {
+    id?: string;
+    medicineName: string;
+    brandName: string;
+    genericName: string;
+    saltComposition: string;
+    manufacturer: string;
+    strength: string;
+    dosageForm: string;
+    packSize: string;
+    category: string;
+    quantity: number;
+    availabilityStatus: string;
+    mrp: number;
+    sellingPrice: number;
+    unitType?: string;
+    ptr?: number;
+    ptc?: number;
+  }) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const pid = pharmacy.id;
+
+    const medId = await this.prisma.$transaction(async (tx) => {
+      let targetMedId = d.id;
+      if (targetMedId) {
+        const existing = await tx.medicine.findFirst({
+          where: { id: targetMedId, pharmacyId: pid },
+        });
+        if (!existing) throw new NotFoundException("Medicine not found");
+
+        await tx.medicine.update({
+          where: { id: targetMedId },
+          data: {
+            medicineName: d.medicineName,
+            brandName: d.brandName,
+            genericName: d.genericName,
+            saltComposition: d.saltComposition,
+            manufacturer: d.manufacturer,
+            strength: d.strength,
+            dosageForm: d.dosageForm,
+            packSize: d.packSize,
+            category: d.category,
+            isDemoData: false,
+          },
+        });
+        await tx.inventory.update({
+          where: { medicineId: targetMedId },
+          data: {
+            quantity: d.quantity,
+            availabilityStatus: d.availabilityStatus,
+            mrp: d.mrp,
+            sellingPrice: d.sellingPrice,
+            isDraft: true,
+            lastUpdatedAt: new Date(),
+          },
+        });
+      } else {
+        const created = await tx.medicine.create({
+          data: {
+            pharmacyId: pid,
+            medicineName: d.medicineName,
+            brandName: d.brandName,
+            genericName: d.genericName,
+            saltComposition: d.saltComposition,
+            manufacturer: d.manufacturer,
+            strength: d.strength,
+            dosageForm: d.dosageForm,
+            packSize: d.packSize,
+            category: d.category,
+            isDemoData: false,
+            inventory: {
+              create: {
+                pharmacyId: pid,
+                quantity: d.quantity,
+                availabilityStatus: d.availabilityStatus,
+                mrp: d.mrp,
+                sellingPrice: d.sellingPrice,
+                isDraft: true,
+              },
+            },
+          },
+        });
+        targetMedId = created.id;
+      }
+
+      if (d.ptr !== undefined && d.ptc !== undefined) {
+        const prev = await tx.medicinePrice.findUnique({
+          where: { medicineId: targetMedId },
+        });
+
+        await tx.medicinePrice.upsert({
+          where: { medicineId: targetMedId },
+          update: {
+            unitType: d.unitType || "Strip",
+            ptr: d.ptr,
+            ptc: d.ptc,
+            mrp: d.mrp,
+            isIllustrativeDemo: false,
+            lastUpdatedAt: new Date(),
+          },
+          create: {
+            pharmacyId: pid,
+            medicineId: targetMedId,
+            unitType: d.unitType || "Strip",
+            ptr: d.ptr,
+            ptc: d.ptc,
+            mrp: d.mrp,
+            isIllustrativeDemo: false,
+          },
+        });
+
+        await tx.priceHistory.create({
+          data: {
+            pharmacyId: pid,
+            medicineId: targetMedId,
+            oldPtr: prev?.ptr ?? null,
+            newPtr: d.ptr,
+            oldPtc: prev?.ptc ?? null,
+            newPtc: d.ptc,
+            oldMrp: prev?.mrp ?? null,
+            newMrp: d.mrp,
+            changedBy: user.name,
+          },
+        });
+      }
+
+      return targetMedId;
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: d.id ? "MEDICINE_UPDATED" : "MEDICINE_ADDED",
+      entityType: "Medicine",
+      entityId: medId,
+      details: { medicineName: d.medicineName, quantity: d.quantity },
+    });
+
+    return { id: medId };
+  }
+
+  async deleteMedicine(user: AuthUser, pharmacyId: string | undefined, id: string) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const res = await this.prisma.medicine.deleteMany({
+      where: { id, pharmacyId: pharmacy.id },
+    });
+    if (res.count === 0) throw new NotFoundException("Medicine not found");
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "MEDICINE_DELETED",
+      entityType: "Medicine",
+      entityId: id,
+    });
+
+    return { ok: true };
+  }
+
+  async publishOrConfirmOrRollback(
+    user: AuthUser,
+    pharmacyId: string | undefined,
+    body: {
+      action: "PUBLISH" | "CONFIRM_UNCHANGED" | "ROLLBACK";
+      notes?: string;
+      rollbackSnapshotId?: string;
+    }
+  ) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const pid = pharmacy.id;
+    const now = new Date();
+    const nextWeek = addDays(now, 7);
+
+    if (body.action === "CONFIRM_UNCHANGED") {
+      await this.prisma.pharmacy.update({
+        where: { id: pid },
+        data: {
+          lastInventoryReviewedAt: now,
+          nextRecommendedUpdateAt: nextWeek,
+        },
+      });
+      await this.authService.recordAuditLog({
+        tenantId: pharmacy.tenantId,
+        userId: user.userId,
+        userEmail: user.email,
+        action: "INVENTORY_REVIEW_CONFIRMED",
+        entityType: "Pharmacy",
+        entityId: pid,
+      });
+      return { ok: true, reviewedAt: now.toISOString() };
+    }
+
+    if (body.action === "ROLLBACK") {
+      if (!body.rollbackSnapshotId) {
+        throw new BadRequestException("rollbackSnapshotId required");
+      }
+      const target = await this.prisma.inventorySnapshot.findFirst({
+        where: { id: body.rollbackSnapshotId, pharmacyId: pid },
+        include: { items: true },
+      });
+      if (!target) throw new NotFoundException("Snapshot not found");
+
+      const maxAgg = await this.prisma.inventorySnapshot.aggregate({
+        where: { pharmacyId: pid },
+        _max: { versionNumber: true },
+      });
+      const nextVer = (maxAgg._max.versionNumber ?? 0) + 1;
+
+      const newSnap = await this.prisma.$transaction(async (tx) => {
+        const snap = await tx.inventorySnapshot.create({
+          data: {
+            pharmacyId: pid,
+            versionNumber: nextVer,
+            status: "PUBLISHED",
+            totalItems: target.items.length,
+            inStockItems: target.items.filter((i) => i.availabilityStatus !== "OUT_OF_STOCK").length,
+            outOfStockItems: target.items.filter((i) => i.availabilityStatus === "OUT_OF_STOCK").length,
+            publishedBy: user.name,
+            notes: `Rolled back to snapshot v${target.versionNumber}`,
+            publishedAt: now,
+            items: {
+              create: target.items.map((i) => ({
+                medicineId: i.medicineId,
+                medicineName: i.medicineName,
+                brandName: i.brandName,
+                genericName: i.genericName,
+                saltComposition: i.saltComposition,
+                manufacturer: i.manufacturer,
+                strength: i.strength,
+                dosageForm: i.dosageForm,
+                packSize: i.packSize,
+                category: i.category,
+                quantity: i.quantity,
+                availabilityStatus: i.availabilityStatus,
+                mrp: i.mrp,
+                sellingPrice: i.sellingPrice,
+              })),
+            },
+          },
+        });
+        await tx.pharmacy.update({
+          where: { id: pid },
+          data: {
+            lastStockPublishedAt: now,
+            lastInventoryReviewedAt: now,
+            nextRecommendedUpdateAt: nextWeek,
+          },
+        });
+        return snap;
+      });
+
+      await this.authService.recordAuditLog({
+        tenantId: pharmacy.tenantId,
+        userId: user.userId,
+        userEmail: user.email,
+        action: "INVENTORY_ROLLED_BACK",
+        entityType: "InventorySnapshot",
+        entityId: newSnap.id,
+        details: { restoredVersion: target.versionNumber },
+      });
+      return { ok: true, snapshotId: newSnap.id };
+    }
+
+    // PUBLISH current inventory
+    const medicines = await this.prisma.medicine.findMany({
+      where: { pharmacyId: pid },
+      include: { inventory: true },
+    });
+
+    const maxAgg = await this.prisma.inventorySnapshot.aggregate({
+      where: { pharmacyId: pid },
+      _max: { versionNumber: true },
+    });
+    const nextVer = (maxAgg._max.versionNumber ?? 0) + 1;
+
+    const newSnap = await this.prisma.$transaction(async (tx) => {
+      const snap = await tx.inventorySnapshot.create({
+        data: {
+          pharmacyId: pid,
+          versionNumber: nextVer,
+          status: "PUBLISHED",
+          totalItems: medicines.length,
+          inStockItems: medicines.filter(
+            (m) => (m.inventory?.availabilityStatus ?? "NOT_CONFIRMED") !== "OUT_OF_STOCK"
+          ).length,
+          outOfStockItems: medicines.filter(
+            (m) => m.inventory?.availabilityStatus === "OUT_OF_STOCK"
+          ).length,
+          publishedBy: user.name,
+          notes: body.notes || `Weekly stock publication v${nextVer}`,
+          publishedAt: now,
+          items: {
+            create: medicines.map((m) => ({
+              medicineId: m.id,
+              medicineName: m.medicineName,
+              brandName: m.brandName,
+              genericName: m.genericName,
+              saltComposition: m.saltComposition,
+              manufacturer: m.manufacturer,
+              strength: m.strength,
+              dosageForm: m.dosageForm,
+              packSize: m.packSize,
+              category: m.category,
+              quantity: m.inventory?.quantity ?? 0,
+              availabilityStatus: m.inventory?.availabilityStatus ?? "NOT_CONFIRMED",
+              mrp: m.inventory?.mrp ?? 0,
+              sellingPrice: m.inventory?.sellingPrice ?? 0,
+            })),
+          },
+        },
+      });
+      await tx.inventory.updateMany({
+        where: { pharmacyId: pid },
+        data: { isDraft: false },
+      });
+      await tx.pharmacy.update({
+        where: { id: pid },
+        data: {
+          lastStockPublishedAt: now,
+          lastInventoryReviewedAt: now,
+          nextRecommendedUpdateAt: nextWeek,
+        },
+      });
+      return snap;
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "INVENTORY_SNAPSHOT_PUBLISHED",
+      entityType: "InventorySnapshot",
+      entityId: newSnap.id,
+      details: { versionNumber: nextVer, totalItems: medicines.length },
+    });
+
+    return { ok: true, snapshotId: newSnap.id, publishedAt: now.toISOString() };
+  }
+
+  async generateImportTemplate(template: "csv" | "xlsx") {
+    const sampleHeaders = [
+      "Medicine Name",
+      "Brand Name",
+      "Generic Name",
+      "Salt / Composition",
+      "Manufacturer",
+      "Strength",
+      "Dosage Form",
+      "Pack Size",
+      "Category",
+      "Quantity",
+      "Availability",
+      "MRP",
+      "Selling Price",
+      "PTR",
+      "PTC",
+      "Unit Type",
+    ];
+    const row1 = [
+      "Dolo 650 Tablet",
+      "Dolo",
+      "Paracetamol",
+      "Paracetamol IP 650 mg",
+      "Micro Labs Ltd",
+      "650 mg",
+      "Tablet",
+      "15 Tablets / Strip",
+      "Analgesic & Antipyretic",
+      120,
+      "IN_STOCK",
+      33.76,
+      32.0,
+      22.5,
+      30.0,
+      "Strip",
+    ];
+    const row2 = [
+      "Pan-D Capsule PR",
+      "Pan-D",
+      "Pantoprazole + Domperidone",
+      "Pantoprazole 40 mg + Domperidone 30 mg",
+      "Alkem Laboratories",
+      "40 mg / 30 mg",
+      "Capsule",
+      "15 Capsules / Strip",
+      "Gastrointestinal",
+      8,
+      "LOW_STOCK",
+      210.0,
+      198.0,
+      140.0,
+      185.0,
+      "Strip",
+    ];
+
+    if (template === "xlsx") {
+      const wb = new ExcelJS.Workbook();
+      const ws = wb.addWorksheet("Medicine Inventory");
+      ws.addRow(sampleHeaders);
+      ws.addRow(row1);
+      ws.addRow(row2);
+      const buf = await wb.xlsx.writeBuffer();
+      return Buffer.from(buf);
+    }
+
+    return [
+      sampleHeaders.join(","),
+      row1.map((v) => `"${v}"`).join(","),
+      row2.map((v) => `"${v}"`).join(","),
+    ].join("\n");
+  }
+
+  async handleBulkImport(
+    user: AuthUser,
+    pharmacyId: string | undefined,
+    file: Express.Multer.File,
+    options: {
+      mode: string;
+      strategy: string;
+      allowPartial: boolean;
+      mapping?: Record<string, string>;
+    }
+  ) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const parsed = await parseSpreadsheetBuffer(file.buffer, file.originalname);
+    const result = validateAndMapRows(parsed.headers, parsed.rows, options.mapping);
+
+    if (options.mode === "preview") {
+      return result;
+    }
+
+    if (result.errors.length > 0 && !options.allowPartial) {
+      throw new UnprocessableEntityException({
+        message:
+          "Import aborted due to validation errors. Existing published inventory is untouched.",
+        ...result,
+      });
+    }
+
+    const pid = pharmacy.id;
+    const job = await this.prisma.$transaction(async (tx) => {
+      if (options.strategy === "REPLACE") {
+        await tx.medicine.deleteMany({ where: { pharmacyId: pid } });
+      }
+
+      for (const row of result.validRows) {
+        const existing = await tx.medicine.findFirst({
+          where: {
+            pharmacyId: pid,
+            medicineName: row.medicineName,
+            strength: row.strength,
+          },
+        });
+
+        let medId: string;
+        if (existing) {
+          await tx.medicine.update({
+            where: { id: existing.id },
+            data: {
+              brandName: row.brandName,
+              genericName: row.genericName,
+              saltComposition: row.saltComposition,
+              manufacturer: row.manufacturer,
+              dosageForm: row.dosageForm,
+              packSize: row.packSize,
+              category: row.category,
+              isDemoData: false,
+            },
+          });
+          medId = existing.id;
+        } else {
+          const created = await tx.medicine.create({
+            data: {
+              pharmacyId: pid,
+              medicineName: row.medicineName,
+              brandName: row.brandName,
+              genericName: row.genericName,
+              saltComposition: row.saltComposition,
+              manufacturer: row.manufacturer,
+              strength: row.strength,
+              dosageForm: row.dosageForm,
+              packSize: row.packSize,
+              category: row.category,
+              isDemoData: false,
+            },
+          });
+          medId = created.id;
+        }
+
+        await tx.inventory.upsert({
+          where: { medicineId: medId },
+          update: {
+            quantity: row.quantity,
+            availabilityStatus: row.availabilityStatus,
+            mrp: row.mrp,
+            sellingPrice: row.sellingPrice,
+            isDraft: true,
+            lastUpdatedAt: new Date(),
+          },
+          create: {
+            pharmacyId: pid,
+            medicineId: medId,
+            quantity: row.quantity,
+            availabilityStatus: row.availabilityStatus,
+            mrp: row.mrp,
+            sellingPrice: row.sellingPrice,
+            isDraft: true,
+          },
+        });
+
+        if (row.ptr !== undefined && row.ptc !== undefined) {
+          await tx.medicinePrice.upsert({
+            where: { medicineId: medId },
+            update: {
+              unitType: row.unitType || "Strip",
+              ptr: row.ptr,
+              ptc: row.ptc,
+              mrp: row.mrp,
+              isIllustrativeDemo: false,
+              lastUpdatedAt: new Date(),
+            },
+            create: {
+              pharmacyId: pid,
+              medicineId: medId,
+              unitType: row.unitType || "Strip",
+              ptr: row.ptr,
+              ptc: row.ptc,
+              mrp: row.mrp,
+              isIllustrativeDemo: false,
+            },
+          });
+        }
+      }
+
+      return tx.importJob.create({
+        data: {
+          pharmacyId: pid,
+          fileName: file.originalname,
+          fileType: file.originalname.toLowerCase().endsWith(".csv") ? "CSV" : "XLSX",
+          importMode: options.strategy,
+          totalRows: result.totalRows,
+          validRows: result.validRows.length,
+          errorRows: result.errors.length,
+          status: "COMPLETED",
+          errorsJson: JSON.stringify(result.errors.slice(0, 50)),
+          createdBy: user.email,
+        },
+      });
+    });
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "BULK_INVENTORY_IMPORTED",
+      entityType: "ImportJob",
+      entityId: job.id,
+      details: {
+        fileName: file.originalname,
+        validRows: result.validRows.length,
+        errorRows: result.errors.length,
+        strategy: options.strategy,
+      },
+    });
+
+    return {
+      ok: true,
+      jobId: job.id,
+      importedCount: result.validRows.length,
+      errorCount: result.errors.length,
+      errors: result.errors,
+    };
+  }
+
+  async updateSettings(
+    user: AuthUser,
+    pharmacyId: string | undefined,
+    data: {
+      defaultLanguage: "en" | "hi";
+      showPtrPtcPublicly: boolean;
+      isPublished: boolean;
+      counterDisplayConfirmed?: boolean;
+      seoTitle?: string | null;
+      seoDescription?: string | null;
+    }
+  ) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    await this.prisma.websiteSettings.upsert({
+      where: { pharmacyId: pharmacy.id },
+      update: {
+        defaultLanguage: data.defaultLanguage,
+        showPtrPtcPublicly: data.showPtrPtcPublicly,
+        isPublished: data.isPublished,
+        seoTitle: data.seoTitle ?? null,
+        seoDescription: data.seoDescription ?? null,
+      },
+      create: {
+        pharmacyId: pharmacy.id,
+        defaultLanguage: data.defaultLanguage,
+        showPtrPtcPublicly: data.showPtrPtcPublicly,
+        isPublished: data.isPublished,
+        seoTitle: data.seoTitle ?? null,
+        seoDescription: data.seoDescription ?? null,
+      },
+    });
+
+    if (data.counterDisplayConfirmed !== undefined) {
+      await this.prisma.pharmacy.update({
+        where: { id: pharmacy.id },
+        data: { counterDisplayConfirmed: data.counterDisplayConfirmed },
+      });
+    }
+
+    await this.authService.recordAuditLog({
+      tenantId: pharmacy.tenantId,
+      userId: user.userId,
+      userEmail: user.email,
+      action: "WEBSITE_SETTINGS_UPDATED",
+      entityType: "WebsiteSettings",
+      entityId: pharmacy.id,
+    });
+
+    return { ok: true };
+  }
+
+  async createTicket(
+    user: AuthUser,
+    pharmacyId: string | undefined,
+    data: { subject: string; message: string; priority: string }
+  ) {
+    const pharmacy = await this.resolveAdminPharmacy(user, pharmacyId);
+    const created = await this.prisma.supportTicket.create({
+      data: {
+        tenantId: pharmacy.tenantId,
+        subject: data.subject,
+        message: data.message,
+        priority: data.priority || "NORMAL",
+        createdBy: user.email,
+      },
+    });
+    return { id: created.id };
+  }
+}

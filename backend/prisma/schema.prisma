@@ -1,0 +1,383 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id             String          @id @default(cuid())
+  name           String
+  slug           String          @unique
+  status         String          @default("ACTIVE") // ACTIVE | SUSPENDED
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  users          User[]
+  pharmacy       Pharmacy?
+  supportTickets SupportTicket[]
+}
+
+model User {
+  id            String         @id @default(cuid())
+  tenantId      String?
+  tenant        Tenant?        @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  email         String         @unique
+  name          String
+  phone         String?
+  passwordHash  String
+  role          String         // SUPER_ADMIN | PHARMACY_OWNER | PHARMACY_MANAGER | INVENTORY_OPERATOR
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model Pharmacy {
+  id                        String                @id @default(cuid())
+  tenantId                  String                @unique
+  tenant                    Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  slug                      String                @unique
+  name                      String
+  nameHi                    String?
+  pharmacyType              String                @default("RETAIL") // RETAIL | HOSPITAL
+  licenceHolderName         String
+  logoUrl                   String?
+  phone                     String
+  email                     String
+  openingHours              String
+  openingHoursHi            String?
+  shopBuildingNo            String
+  street                    String
+  locality                  String
+  city                      String
+  district                  String
+  state                     String                @default("Uttar Pradesh")
+  pinCode                   String
+  fullAddress               String
+  fullAddressHi             String?
+  googleMapsUrl             String?
+  latitude                  Float?
+  longitude                 Float?
+  storePhotoUrl             String?
+  counterDisplayConfirmed   Boolean               @default(false)
+  lastStockPublishedAt      DateTime?
+  lastInventoryReviewedAt   DateTime?
+  nextRecommendedUpdateAt   DateTime?
+  reminderDaysBefore        Int                   @default(2)
+  emailRemindersEnabled     Boolean               @default(true)
+  whatsappRemindersEnabled  Boolean               @default(false)
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+  branches                  PharmacyBranch[]
+  licences                  DrugLicence[]
+  pharmacists               Pharmacist[]
+  medicines                 Medicine[]
+  inventories               Inventory[]
+  snapshots                 InventorySnapshot[]
+  prices                    MedicinePrice[]
+  priceHistory              PriceHistory[]
+  importJobs                ImportJob[]
+  domains                   Domain[]
+  websiteSettings           WebsiteSettings?
+  qrCode                    QRCode?
+  checklists                DisclosureChecklist[]
+  notifications             Notification[]
+}
+
+model PharmacyBranch {
+  id         String   @id @default(cuid())
+  pharmacyId String
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  branchName String
+  address    String
+  city       String
+  district   String
+  pinCode    String
+  phone      String?
+  isPrimary  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model DrugLicence {
+  id                      String   @id @default(cuid())
+  pharmacyId              String
+  pharmacy                Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  firmName                String
+  holderName              String
+  licenceNumber           String
+  formType                String
+  issuingAuthority        String
+  issueDate               String
+  validUntil              String?
+  retentionFeeNote        String?
+  premisesAddress         String
+  status                  String   @default("ACTIVE") // ACTIVE | EXPIRED | SUSPENDED | RENEWAL_PENDING
+  documentFileName        String?
+  publishDocumentPublicly Boolean  @default(false)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+}
+
+model Pharmacist {
+  id                     String                        @id @default(cuid())
+  pharmacyId             String
+  pharmacy               Pharmacy                      @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  fullName               String
+  fullNameHi             String?
+  photoUrl               String?
+  registrationNumber     String
+  registrationAuthority  String                        @default("Uttar Pradesh Pharmacy Council (UPPC)")
+  qualification          String
+  designation            String                        @default("Registered Pharmacist")
+  registrationValidUntil String?
+  workingHours           String
+  appointmentStatus      String                        @default("ACTIVE") // ACTIVE | ON_LEAVE | RELIEVED
+  createdAt              DateTime                      @default(now())
+  updatedAt              DateTime                      @updatedAt
+  consent                PharmacistPublicationConsent?
+}
+
+model PharmacistPublicationConsent {
+  id                  String     @id @default(cuid())
+  pharmacistId        String     @unique
+  pharmacist          Pharmacist @relation(fields: [pharmacistId], references: [id], onDelete: Cascade)
+  consentGranted      Boolean    @default(false)
+  consentPhotoGranted Boolean    @default(false)
+  recordedBy          String
+  recordedAt          DateTime   @default(now())
+}
+
+model Medicine {
+  id              String         @id @default(cuid())
+  pharmacyId      String
+  pharmacy        Pharmacy       @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  medicineName    String
+  brandName       String
+  genericName     String
+  saltComposition String
+  manufacturer    String
+  strength        String
+  dosageForm      String
+  packSize        String
+  category        String
+  isDemoData      Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  inventory       Inventory?
+  price           MedicinePrice?
+  priceHistory    PriceHistory[]
+
+  @@index([pharmacyId])
+  @@index([pharmacyId, medicineName, genericName, manufacturer])
+}
+
+model Inventory {
+  id                 String   @id @default(cuid())
+  pharmacyId         String
+  pharmacy           Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  medicineId         String   @unique
+  medicine           Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  quantity           Int      @default(0)
+  availabilityStatus String   @default("IN_STOCK") // IN_STOCK | LOW_STOCK | OUT_OF_STOCK | NOT_CONFIRMED
+  mrp                Float
+  sellingPrice       Float
+  isDraft            Boolean  @default(false)
+  lastUpdatedAt      DateTime @default(now())
+
+  @@index([pharmacyId, availabilityStatus])
+}
+
+model InventorySnapshot {
+  id             String                  @id @default(cuid())
+  pharmacyId     String
+  pharmacy       Pharmacy                @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  versionNumber  Int
+  status         String                  @default("PUBLISHED")
+  totalItems     Int                     @default(0)
+  inStockItems   Int                     @default(0)
+  outOfStockItems Int                    @default(0)
+  publishedBy    String
+  notes          String?
+  publishedAt    DateTime                @default(now())
+  items          InventorySnapshotItem[]
+
+  @@index([pharmacyId, versionNumber])
+}
+
+model InventorySnapshotItem {
+  id                 String            @id @default(cuid())
+  snapshotId         String
+  snapshot           InventorySnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  medicineId         String
+  medicineName       String
+  brandName          String
+  genericName        String
+  saltComposition    String
+  manufacturer       String
+  strength           String
+  dosageForm         String
+  packSize           String
+  category           String
+  quantity           Int
+  availabilityStatus String
+  mrp                Float
+  sellingPrice       Float
+
+  @@index([snapshotId])
+}
+
+model MedicinePrice {
+  id                 String   @id @default(cuid())
+  pharmacyId         String
+  pharmacy           Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  medicineId         String   @unique
+  medicine           Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  unitType           String   @default("Strip")
+  ptr                Float
+  ptc                Float
+  mrp                Float
+  isIllustrativeDemo Boolean  @default(false)
+  lastUpdatedAt      DateTime @default(now())
+}
+
+model PriceHistory {
+  id         String   @id @default(cuid())
+  pharmacyId String
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  medicineId String
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  oldPtr     Float?
+  newPtr     Float
+  oldPtc     Float?
+  newPtc     Float
+  oldMrp     Float?
+  newMrp     Float
+  changedBy  String
+  changedAt  DateTime @default(now())
+}
+
+model ImportJob {
+  id         String   @id @default(cuid())
+  pharmacyId String
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  fileName   String
+  fileType   String
+  importMode String
+  totalRows  Int      @default(0)
+  validRows  Int      @default(0)
+  errorRows  Int      @default(0)
+  status     String
+  errorsJson String?
+  createdBy  String
+  createdAt  DateTime @default(now())
+}
+
+model Domain {
+  id         String   @id @default(cuid())
+  pharmacyId String
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  domainName String   @unique
+  domainType String   @default("SUBDOMAIN") // SUBDOMAIN | CUSTOM
+  isPrimary  Boolean  @default(false)
+  sslStatus  String   @default("ACTIVE")
+  verified   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model WebsiteSettings {
+  id                 String   @id @default(cuid())
+  pharmacyId         String   @unique
+  pharmacy           Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  defaultLanguage    String   @default("en")
+  primaryColor       String   @default("#0f766e")
+  secondaryColor     String   @default("#0b4f8a")
+  showPtrPtcPublicly Boolean  @default(false)
+  seoTitle           String?
+  seoDescription     String?
+  templateName       String   @default("clinical-clean")
+  isPublished        Boolean  @default(true)
+  updatedAt          DateTime @updatedAt
+}
+
+model QRCode {
+  id         String   @id @default(cuid())
+  pharmacyId String   @unique
+  pharmacy   Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  targetUrl  String
+  stableCode String   @unique
+  updatedAt  DateTime @updatedAt
+}
+
+model RegulatoryRule {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  titleHi     String
+  description String
+  appliesTo   String   @default("ALL") // ALL | RETAIL | HOSPITAL
+  isRequired  Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+}
+
+model DisclosureChecklist {
+  id          String   @id @default(cuid())
+  pharmacyId  String
+  pharmacy    Pharmacy @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  ruleCode    String
+  status      String
+  evaluatedAt DateTime @default(now())
+
+  @@unique([pharmacyId, ruleCode])
+}
+
+model Notification {
+  id         String    @id @default(cuid())
+  pharmacyId String?
+  pharmacy   Pharmacy? @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  channel    String
+  title      String
+  message    String
+  isRead     Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  tenantId    String?
+  userId      String?
+  userEmail   String?
+  action      String
+  entityType  String
+  entityId    String?
+  detailsJson String?
+  createdAt   DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
+model SupportTicket {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  subject   String
+  message   String
+  priority  String   @default("NORMAL")
+  status    String   @default("OPEN")
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

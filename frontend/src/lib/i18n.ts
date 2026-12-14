@@ -1,0 +1,263 @@
+export type Locale = "en" | "hi";
+
+export const DICT = {
+  en: {
+    brandTagline: "UPFSDA Public Information & Stock Disclosure",
+    retailBadge: "Standalone Retail Pharmacy",
+    hospitalBadge: "Hospital-Based Pharmacy",
+    nav: {
+      home: "Home",
+      drugLicence: "Drug Licence",
+      pharmacists: "Pharmacist Details",
+      medicineStock: "Medicine Stock",
+      priceList: "Medicine Price List",
+      disclosures: "Mandatory Disclosures",
+      contact: "Contact",
+      adminPortal: "Pharmacy Admin",
+      superAdmin: "Kodees Labs Admin",
+    },
+    cta: {
+      viewStock: "View Medicine Stock / दवाओं का स्टॉक देखें",
+      viewDisclosures: "Mandatory Disclosures",
+      getDirections: "Get Directions",
+      viewPriceList: "View Hospital Price List (PTR / PTC / MRP)",
+      downloadCsv: "Download CSV",
+      printList: "Print List",
+    },
+    home: {
+      publicAccessNote: "Public Statutory Information — No Login Required",
+      licensedPremises: "Licensed Premises Address",
+      openingHours: "Opening Hours",
+      contactNumber: "Contact Number",
+      drugLicenceNumbers: "Drug Licence Numbers",
+      registeredPharmacists: "Registered Pharmacists",
+      latestStockDate: "Latest Stock Publication",
+      quickInventoryTitle: "Published Medicine Stock Preview",
+      quickInventorySubtitle:
+        "Searchable weekly stock disclosure maintained by the pharmacy in accordance with UPFSDA public disclosure directions.",
+      mandatorySectionTitle: "Mandatory Public Disclosures",
+      mandatorySectionSubtitle:
+        "All statutory details—including drug licences, appointed pharmacists, licensed premises, and latest published stock—are openly accessible without registration.",
+      faqTitle: "Frequently Asked Questions",
+    },
+    stock: {
+      title: "Medicine Stock Disclosure",
+      subtitle: "Weekly published inventory for public verification",
+      searchPlaceholder: "Search by medicine name, generic name, salt, or manufacturer...",
+      allCategories: "All Categories",
+      allStatuses: "All Availability",
+      disclaimer:
+        "Disclaimer: Published stock reflects the latest weekly snapshot uploaded by the pharmacy and may not reflect real-time counter availability.",
+      noResults: "No medicines matched your search criteria.",
+      lastPublished: "Last Published (IST)",
+      nextRecommended: "Next Recommended Update",
+      totalMedicines: "Total Listed",
+      statuses: {
+        IN_STOCK: "In Stock",
+        LOW_STOCK: "Low Stock",
+        OUT_OF_STOCK: "Out of Stock",
+        NOT_CONFIRMED: "Not Confirmed",
+      },
+    },
+    priceList: {
+      title: "Hospital Pharmacy Price Transparency",
+      subtitle:
+        "Public disclosure of Price to Retailer (PTR), Price to Consumer (PTC), and Maximum Retail Price (MRP) in INR (₹) referencing DPCO 2013.",
+      demoNotice:
+        "Illustrative Demo Notice: Rows marked as 'Illustrative Demo' are sample entries for demonstration and must not be treated as actual hospital procurement prices.",
+      searchPlaceholder: "Search medicine brand, generic name, or manufacturer...",
+      unitLabel: "Unit / Pack",
+      ptr: "PTR (₹)",
+      ptc: "PTC (₹)",
+      mrp: "MRP (₹)",
+      history: "Price History",
+      notApplicableRetail:
+        "PTR/PTC price transparency is enabled primarily for Hospital-Based Pharmacies. Retail MRP and selling prices are listed on the Medicine Stock page.",
+    },
+    licence: {
+      title: "Drug Licence Disclosure",
+      subtitle: "Verified retail and hospital drug licence details maintained by the pharmacy",
+      firmName: "Registered Firm Name",
+      holderName: "Licence Holder's Full Name",
+      licenceNumber: "Drug Licence Number",
+      formType: "Licence Form / Type",
+      authority: "Issuing Authority",
+      issueDate: "Issue Date",
+      validity: "Validity / Retention Fee",
+      premises: "Licensed Premises Address",
+      status: "Licence Status",
+      privacyNote:
+        "Document Privacy: Full scanned licence PDFs containing sensitive personal details are stored securely by the pharmacy and are not published unredacted by default.",
+    },
+    pharmacist: {
+      title: "Registered Pharmacist Details",
+      subtitle: "Qualified pharmacists appointed at the licensed premises",
+      regNumber: "Pharmacy Council Reg. No.",
+      authority: "Registration Authority",
+      qualification: "Qualification",
+      designation: "Designation",
+      validity: "Registration Validity",
+      workingHours: "Working Hours",
+      status: "Appointment Status",
+      consentVerified: "Publication Consent Recorded",
+      privacyNote:
+        "Privacy Notice: In compliance with data protection practices, Aadhaar numbers, PAN numbers, and personal residential addresses are never collected or published here.",
+    },
+    disclosures: {
+      title: "Mandatory Disclosures — अनिवार्य सार्वजनिक जानकारी",
+      subtitle:
+        "Consolidated statutory disclosure page maintained directly by the pharmacy.",
+      declarationTitle: "Pharmacy Self-Declaration",
+      declarationText:
+        "This information is maintained and published by the registered pharmacy owner/authorised staff. This website does not display government logos, official approval badges, or claims of government certification.",
+      govLinksTitle: "Verified Government Reference Links",
+    },
+    contact: {
+      title: "Licensed Premises & Contact",
+      subtitle: "Official premises details matching drug licence records",
+      shopNo: "Shop / Building No.",
+      street: "Street",
+      locality: "Locality",
+      cityDistrict: "City & District",
+      statePin: "State & PIN Code",
+      phone: "Business Phone",
+      email: "Business Email",
+      hours: "Opening Hours",
+    },
+    footer: {
+      developedBy: "Developed and maintained by Kodees Labs",
+      setupFrom: "Website setup starting from ₹3,499",
+    },
+  },
+  hi: {
+    brandTagline: "UPFSDA सार्वजनिक सूचना एवं स्टॉक प्रकटीकरण",
+    retailBadge: "खुदरा मेडिकल स्टोर (रिटेल फार्मेसी)",
+    hospitalBadge: "अस्पताल-आधारित फार्मेसी",
+    nav: {
+      home: "मुख्य पृष्ठ",
+      drugLicence: "ड्रग लाइसेंस",
+      pharmacists: "फार्मासिस्ट विवरण",
+      medicineStock: "दवाओं का स्टॉक",
+      priceList: "दवा मूल्य सूची",
+      disclosures: "अनिवार्य सार्वजनिक जानकारी",
+      contact: "संपर्क",
+      adminPortal: "फार्मेसी एडमिन",
+      superAdmin: "कोडीज़ लैब्स एडमिन",
+    },
+    cta: {
+      viewStock: "दवाओं का स्टॉक देखें / View Medicine Stock",
+      viewDisclosures: "अनिवार्य सार्वजनिक जानकारी",
+      getDirections: "दिशा-निर्देश देखें (Google Maps)",
+      viewPriceList: "अस्पताल मूल्य सूची देखें (PTR / PTC / MRP)",
+      downloadCsv: "CSV डाउनलोड करें",
+      printList: "प्रिंट करें",
+    },
+    home: {
+      publicAccessNote: "सार्वजनिक वैधानिक जानकारी — लॉगिन की आवश्यकता नहीं",
+      licensedPremises: "लाइसेंस प्राप्त परिसर का पता",
+      openingHours: "खुलने का समय",
+      contactNumber: "संपर्क नंबर",
+      drugLicenceNumbers: "ड्रग लाइसेंस संख्या",
+      registeredPharmacists: "पंजीकृत फार्मासिस्ट",
+      latestStockDate: "नवीनतम स्टॉक प्रकाशन तिथि",
+      quickInventoryTitle: "प्रकाशित दवा स्टॉक झलक",
+      quickInventorySubtitle:
+        "UPFSDA सार्वजनिक प्रकटीकरण निर्देशों के अनुसार फार्मेसी द्वारा अद्यतन साप्ताहिक दवा स्टॉक।",
+      mandatorySectionTitle: "अनिवार्य सार्वजनिक जानकारी",
+      mandatorySectionSubtitle:
+        "ड्रग लाइसेंस, नियुक्त फार्मासिस्ट, लाइसेंस परिसर और नवीनतम स्टॉक की सभी जानकारी बिना पंजीकरण के उपलब्ध है।",
+      faqTitle: "अक्सर पूछे जाने वाले प्रश्न",
+    },
+    stock: {
+      title: "दवाओं का स्टॉक प्रकटीकरण",
+      subtitle: "सार्वजनिक सत्यापन के लिए साप्ताहिक प्रकाशित इन्वेंट्री",
+      searchPlaceholder: "दवा का नाम, जेनेरिक नाम, सॉल्ट या निर्माता से खोजें...",
+      allCategories: "सभी श्रेणियाँ",
+      allStatuses: "सभी उपलब्धता",
+      disclaimer:
+        "अस्वीकरण: प्रकाशित स्टॉक फार्मेसी द्वारा अपलोड किए गए नवीनतम साप्ताहिक स्नैपशॉट को दर्शाता है और वास्तविक समय की काउंटर उपलब्धता से भिन्न हो सकता है।",
+      noResults: "आपकी खोज से कोई दवा नहीं मिली।",
+      lastPublished: "अंतिम प्रकाशन (IST)",
+      nextRecommended: "अगला अनुशंसित अपडेट",
+      totalMedicines: "कुल सूचीबद्ध दवाएं",
+      statuses: {
+        IN_STOCK: "उपलब्ध (In Stock)",
+        LOW_STOCK: "कम स्टॉक (Low Stock)",
+        OUT_OF_STOCK: "स्टॉक समाप्त (Out of Stock)",
+        NOT_CONFIRMED: "पुष्टि नहीं (Not Confirmed)",
+      },
+    },
+    priceList: {
+      title: "अस्पताल फार्मेसी मूल्य पारदर्शिता",
+      subtitle:
+        "DPCO 2013 के संदर्भ में खुदरा विक्रेता मूल्य (PTR), उपभोक्ता मूल्य (PTC) और अधिकतम खुदरा मूल्य (MRP) रुपये (₹) में।",
+      demoNotice:
+        "उदाहरण सूचना: 'Illustrative Demo' के रूप में चिह्नित प्रविष्टियाँ केवल प्रदर्शन हेतु हैं और वास्तविक अस्पताल मूल्य नहीं हैं।",
+      searchPlaceholder: "ब्रांड नाम, जेनेरिक नाम या निर्माता खोजें...",
+      unitLabel: "इकाई / पैक",
+      ptr: "PTR (₹)",
+      ptc: "PTC (₹)",
+      mrp: "MRP (₹)",
+      history: "मूल्य इतिहास",
+      notApplicableRetail:
+        "PTR/PTC मूल्य पारदर्शिता मुख्य रूप से अस्पताल-आधारित फार्मेसियों के लिए है। खुदरा MRP दवाओं के स्टॉक पृष्ठ पर उपलब्ध है।",
+    },
+    licence: {
+      title: "ड्रग लाइसेंस विवरण",
+      subtitle: "फार्मेसी द्वारा संचालित मान्य रिटेल एवं अस्पताल ड्रग लाइसेंस जानकारी",
+      firmName: "पंजीकृत फर्म का नाम",
+      holderName: "लाइसेंस धारक का पूरा नाम",
+      licenceNumber: "ड्रग लाइसेंस संख्या",
+      formType: "लाइसेंस फॉर्म / प्रकार",
+      authority: "जारीकर्ता प्राधिकरण",
+      issueDate: "जारी करने की तिथि",
+      validity: "वैधता / रिटेंशन शुल्क",
+      premises: "लाइसेंस प्राप्त परिसर का पता",
+      status: "लाइसेंस स्थिति",
+      privacyNote:
+        "दस्तावेज़ गोपनीयता: संवेदनशील व्यक्तिगत विवरण वाले पूर्ण स्कैन किए गए लाइसेंस दस्तावेज़ सुरक्षित रखे जाते हैं और सार्वजनिक रूप से प्रकाशित नहीं किए जाते।",
+    },
+    pharmacist: {
+      title: "पंजीकृत फार्मासिस्ट विवरण",
+      subtitle: "लाइसेंस प्राप्त परिसर में नियुक्त योग्य फार्मासिस्ट",
+      regNumber: "फार्मेसी काउंसिल पंजीकरण सं.",
+      authority: "पंजीकरण प्राधिकरण",
+      qualification: "योग्यता",
+      designation: "पदनाम",
+      validity: "पंजीकरण वैधता",
+      workingHours: "कार्य समय",
+      status: "नियुक्ति स्थिति",
+      consentVerified: "प्रकाशन सहमति दर्ज",
+      privacyNote:
+        "गोपनीयता सूचना: आधार संख्या, पैन संख्या और आवासीय पता कभी भी एकत्र या सार्वजनिक नहीं किया जाता है।",
+    },
+    disclosures: {
+      title: "Mandatory Disclosures — अनिवार्य सार्वजनिक जानकारी",
+      subtitle: "फार्मेसी द्वारा सीधे अनुरक्षित समेकित वैधानिक प्रकटीकरण पृष्ठ।",
+      declarationTitle: "फार्मेसी स्व-घोषणा",
+      declarationText:
+        "यह जानकारी पंजीकृत फार्मेसी स्वामी/अधिकृत कर्मचारी द्वारा अनुरक्षित और प्रकाशित की जाती है। यह वेबसाइट किसी सरकारी लोगो, आधिकारिक अनुमोदन बैज या सरकारी प्रमाणन का दावा नहीं करती है।",
+      govLinksTitle: "सत्यापित सरकारी संदर्भ लिंक",
+    },
+    contact: {
+      title: "लाइसेंस परिसर एवं संपर्क",
+      subtitle: "ड्रग लाइसेंस अभिलेखों के अनुरूप आधिकारिक परिसर विवरण",
+      shopNo: "दुकान / भवन संख्या",
+      street: "सड़क / मार्ग",
+      locality: "मोहल्ला / क्षेत्र",
+      cityDistrict: "शहर एवं जिला",
+      statePin: "राज्य एवं पिन कोड",
+      phone: "व्यावसायिक फोन",
+      email: "व्यावसायिक ईमेल",
+      hours: "खुलने का समय",
+    },
+    footer: {
+      developedBy: "कोडीज़ लैब्स (Kodees Labs) द्वारा विकसित एवं अनुरक्षित",
+      setupFrom: "वेबसाइट सेटअप ₹3,499 से शुरू",
+    },
+  },
+} as const;
+
+export function getDict(locale: Locale) {
+  return DICT[locale] ?? DICT.en;
+}
