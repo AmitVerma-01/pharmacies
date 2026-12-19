@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Clock, Mail, MapPin, Navigation, Phone } from "lucide-react";
+import { Building2, Clock, Mail, MapPin, Navigation, Phone } from "lucide-react";
 import { fetchPublicPharmacyContext, resolveServerLocale } from "@/lib/api";
 import { getDict } from "@/lib/i18n";
 import { SubpageHero } from "@/components/SubpageHero";
-import { Reveal } from "@/components/MotionProvider";
 
 export const metadata: Metadata = {
-  title: "Licensed Premises & Contact — UPFSDA Pharmacy",
+  title: "Contact Information — Licensed Pharmacy",
 };
 
 export default async function ContactPage() {
@@ -15,112 +14,140 @@ export default async function ContactPage() {
   const t = getDict(locale);
   const { pharmacy } = ctx;
 
+  const displayName =
+    locale === "hi" && pharmacy.nameHi ? pharmacy.nameHi : pharmacy.name;
+  const displayAddress =
+    locale === "hi" && pharmacy.fullAddressHi
+      ? pharmacy.fullAddressHi
+      : pharmacy.fullAddress;
+  const displayHours =
+    locale === "hi" && pharmacy.openingHoursHi
+      ? pharmacy.openingHoursHi
+      : pharmacy.openingHours;
+
   return (
     <>
       <SubpageHero
-        badge="Licensed Premises"
-        scriptSubtitle="visit or contact us"
+        badge={locale === "hi" ? "लाइसेंस प्राप्त परिसर" : "Licensed Premises"}
         title={t.contact.title}
         description={t.contact.subtitle}
       />
 
       <section className="py-12 sm:py-16 bg-white">
-        <div className="mx-auto max-w-[1160px] px-5 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <Reveal className="lg:col-span-7 rounded-3xl border border-[#dae3ee] bg-white overflow-hidden">
-              <div className="bg-[#f3f7fb] px-7 py-5 border-b border-[#dae3ee]">
-                <h2 className="font-serif text-[28px] text-[#0e1c33]">
-                  {locale === "hi" && pharmacy.nameHi ? pharmacy.nameHi : pharmacy.name}
-                </h2>
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {/* Left Card: Pharmacy & Premises Breakdown */}
+            <div className="overflow-hidden rounded-[16px] border border-[#e1e7ef] bg-white card-elevated">
+              <div className="flex items-center gap-3.5 border-b border-[#e1e7ef] bg-[#f5f8fc] px-6 py-5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#e8f1fa] text-[#1769aa]">
+                  <Building2 className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-[12px] font-medium text-[#5e6c84]">Pharmacy</p>
+                  <h2 className="text-[18px] font-bold text-[#172b4d]">{displayName}</h2>
+                </div>
               </div>
-              <dl className="divide-y divide-[#dae3ee] text-[15px]">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-7 py-5">
-                  <dt className="font-medium text-[#5a6a80]">{t.contact.shopNo}</dt>
-                  <dd className="sm:col-span-2 font-medium text-[#0e1c33]">
+
+              <dl className="px-6 py-2 text-[14px]">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-dashed border-[#e1e7ef] py-3.5">
+                  <dt className="font-medium text-[#5e6c84]">{t.contact.shopNo}</dt>
+                  <dd className="font-semibold text-[#172b4d] sm:text-right">
                     {pharmacy.shopBuildingNo}
                   </dd>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-7 py-5">
-                  <dt className="font-medium text-[#5a6a80]">{t.contact.street}</dt>
-                  <dd className="sm:col-span-2 text-[#0e1c33]">{pharmacy.street}</dd>
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-dashed border-[#e1e7ef] py-3.5">
+                  <dt className="font-medium text-[#5e6c84]">{t.contact.street}</dt>
+                  <dd className="font-medium text-[#172b4d] sm:text-right">
+                    {pharmacy.street}
+                  </dd>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-7 py-5">
-                  <dt className="font-medium text-[#5a6a80]">{t.contact.locality}</dt>
-                  <dd className="sm:col-span-2 text-[#0e1c33]">{pharmacy.locality}</dd>
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-dashed border-[#e1e7ef] py-3.5">
+                  <dt className="font-medium text-[#5e6c84]">{t.contact.locality}</dt>
+                  <dd className="font-medium text-[#172b4d] sm:text-right">
+                    {pharmacy.locality}
+                  </dd>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-7 py-5">
-                  <dt className="font-medium text-[#5a6a80]">{t.contact.cityDistrict}</dt>
-                  <dd className="sm:col-span-2 text-[#0e1c33]">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-dashed border-[#e1e7ef] py-3.5">
+                  <dt className="font-medium text-[#5e6c84]">{t.contact.cityDistrict}</dt>
+                  <dd className="font-medium text-[#172b4d] sm:text-right">
                     {pharmacy.city}, {pharmacy.district}
                   </dd>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 px-7 py-5">
-                  <dt className="font-medium text-[#5a6a80]">{t.contact.statePin}</dt>
-                  <dd className="sm:col-span-2 font-semibold text-[#0e1c33]">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1 py-3.5">
+                  <dt className="font-medium text-[#5e6c84]">{t.contact.statePin}</dt>
+                  <dd className="font-semibold text-[#172b4d] sm:text-right">
                     {pharmacy.state} — {pharmacy.pinCode}
                   </dd>
                 </div>
               </dl>
-            </Reveal>
+            </div>
 
-            <Reveal delay={0.08} className="lg:col-span-5 space-y-6">
-              <div className="rounded-3xl bg-[#ddeffc] p-7 space-y-5 text-[14px]">
-                <div className="flex items-start gap-3">
-                  <Phone className="h-4 w-4 text-[#0b1f3f] mt-1 shrink-0" />
+            {/* Right Card: Business Hours, Phone, Email, Complete Address */}
+            <div className="flex flex-col justify-between rounded-[16px] border border-[#e1e7ef] bg-white p-6 sm:p-7 card-elevated space-y-5">
+              <div className="space-y-5">
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#e6f4ee] text-[#16865b]">
+                    <Clock className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   <div>
-                    <p className="text-[12px] text-[#5a6a80]">{t.contact.phone}</p>
-                    <p className="font-semibold text-[#0e1c33]">{pharmacy.phone}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Mail className="h-4 w-4 text-[#0b1f3f] mt-1 shrink-0" />
-                  <div>
-                    <p className="text-[12px] text-[#5a6a80]">{t.contact.email}</p>
-                    <p className="font-medium text-[#0e1c33]">{pharmacy.email}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Clock className="h-4 w-4 text-[#0b1f3f] mt-1 shrink-0" />
-                  <div>
-                    <p className="text-[12px] text-[#5a6a80]">{t.contact.hours}</p>
-                    <p className="font-medium text-[#0e1c33]">
-                      {locale === "hi" && pharmacy.openingHoursHi
-                        ? pharmacy.openingHoursHi
-                        : pharmacy.openingHours}
+                    <p className="text-[12.5px] font-medium text-[#5e6c84]">{t.contact.hours}</p>
+                    <p className="mt-0.5 text-[16px] font-bold text-[#172b4d]">
+                      {displayHours}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3">
-                  <MapPin className="h-4 w-4 text-[#e4682c] mt-1 shrink-0" />
+
+                <div className="flex items-start gap-3.5 border-t border-dashed border-[#e1e7ef] pt-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#e8f1fa] text-[#1769aa]">
+                    <Phone className="h-5 w-5" aria-hidden="true" />
+                  </span>
                   <div>
-                    <p className="text-[12px] text-[#5a6a80]">Complete Address</p>
-                    <p className="text-[13px] text-[#0e1c33] mt-0.5">{pharmacy.fullAddress}</p>
+                    <p className="text-[12.5px] font-medium text-[#5e6c84]">{t.contact.phone}</p>
+                    <p className="mt-0.5 text-[15px] font-bold text-[#172b4d] tabular-nums">
+                      {pharmacy.phone}
+                    </p>
                   </div>
                 </div>
 
-                {pharmacy.googleMapsUrl && (
-                  <a
-                    href={pharmacy.googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#0b1f3f] px-5 py-3 text-[14px] font-medium text-white hover:bg-[#1d3661] transition-colors"
-                  >
-                    <Navigation className="h-4 w-4" />
-                    {t.cta.getDirections}
-                  </a>
-                )}
+                <div className="flex items-start gap-3.5 border-t border-dashed border-[#e1e7ef] pt-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#e8f1fa] text-[#1769aa]">
+                    <Mail className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-[12.5px] font-medium text-[#5e6c84]">{t.contact.email}</p>
+                    <p className="mt-0.5 text-[15px] font-medium text-[#172b4d]">
+                      {pharmacy.email}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3.5 border-t border-dashed border-[#e1e7ef] pt-4">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#e8f1fa] text-[#1769aa]">
+                    <MapPin className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-[12.5px] font-medium text-[#5e6c84]">
+                      Licensed Premises Address
+                    </p>
+                    <p className="mt-0.5 text-[14px] leading-relaxed text-[#172b4d]">
+                      {displayAddress}
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              {pharmacy.storePhotoUrl && (
-                <div className="rounded-3xl border border-[#dae3ee] overflow-hidden bg-white">
-                  <img
-                    src={pharmacy.storePhotoUrl}
-                    alt={pharmacy.name}
-                    className="w-full h-52 object-cover"
-                  />
-                </div>
+              {pharmacy.googleMapsUrl && (
+                <a
+                  href={pharmacy.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#1769aa] px-5 py-3 text-[14.5px] font-semibold text-white transition-colors hover:bg-[#105283]"
+                >
+                  <Navigation className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.cta.getDirections}</span>
+                </a>
               )}
-            </Reveal>
+            </div>
           </div>
         </div>
       </section>

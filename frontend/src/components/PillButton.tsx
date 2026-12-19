@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
@@ -20,38 +20,22 @@ export function PillButton({
   variant = "navy",
   children,
   className,
-  showPlus = true,
+  showPlus = false,
 }: PillButtonProps) {
   const baseStyles =
-    "group inline-flex items-center justify-between gap-3 rounded-full pl-5 pr-1.5 py-1.5 text-[14px] font-medium leading-[1.2] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b1f3f] focus-visible:ring-offset-2";
+    "inline-flex items-center justify-center gap-2 rounded-[10px] px-5 py-2.5 text-[14px] font-semibold leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1769aa] focus-visible:ring-offset-2";
 
   const variantStyles = {
-    navy: "bg-[#0b1f3f] text-white hover:bg-[#1d3661]",
-    white: "bg-white text-[#0e1c33] hover:bg-[#f3f7fb] shadow-sm",
+    navy: "bg-[#1769aa] text-white hover:bg-[#105283]",
+    white: "bg-white text-[#172b4d] border border-[#e1e7ef] hover:bg-[#f5f8fc]",
     outline:
-      "bg-white text-[#0e1c33] border border-[#dae3ee] hover:border-[#0b1f3f] hover:bg-[#f3f7fb]",
-  };
-
-  const badgeStyles = {
-    navy: "bg-white/15 text-white group-hover:bg-white/25",
-    white: "bg-[#0b1f3f] text-white group-hover:bg-[#1d3661]",
-    outline: "bg-[#0b1f3f] text-white group-hover:bg-[#1d3661]",
+      "bg-white text-[#1769aa] border border-[#1769aa] hover:bg-[#e8f1fa]",
   };
 
   const content = (
     <>
       <span>{children}</span>
-      {showPlus && (
-        <span
-          className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-transform duration-200 group-hover:rotate-90",
-            badgeStyles[variant]
-          )}
-          aria-hidden="true"
-        >
-          <Plus className="h-4 w-4 stroke-[2]" />
-        </span>
-      )}
+      {showPlus && <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />}
     </>
   );
 

@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Instrument_Serif,
-  Inter,
-  Caveat,
-  Noto_Sans_Devanagari,
-} from "next/font/google";
+import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { MotionProvider } from "@/components/MotionProvider";
 import { Navbar } from "@/components/Navbar";
@@ -12,24 +7,10 @@ import { Footer } from "@/components/Footer";
 import { PublicOnly } from "@/components/PublicChrome";
 import { fetchPublicPharmacyContext, resolveServerLocale } from "@/lib/api";
 
-const instrumentSerif = Instrument_Serif({
-  variable: "--font-instrument-serif",
-  subsets: ["latin"],
-  weight: ["400"],
-  display: "swap",
-});
-
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const caveat = Caveat({
-  variable: "--font-caveat",
-  subsets: ["latin"],
-  weight: ["500", "600"],
   display: "swap",
 });
 
@@ -45,10 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
     const ctx = await fetchPublicPharmacyContext();
     const title =
       ctx.settings?.seoTitle ||
-      `${ctx.pharmacy.name} — UPFSDA Public Disclosure & Medicine Stock`;
+      `${ctx.pharmacy.name} — License, Registered Pharmacists & Medicine Stock`;
     const description =
       ctx.settings?.seoDescription ||
-      `Official drug licence, registered pharmacist, and weekly medicine stock disclosure for ${ctx.pharmacy.name}, ${ctx.pharmacy.city}, Uttar Pradesh.`;
+      `Official pharmacy license details, registered pharmacist credentials, and medicine stock disclosure for ${ctx.pharmacy.name}, ${ctx.pharmacy.city}, Uttar Pradesh.`;
 
     return {
       title,
@@ -63,9 +44,9 @@ export async function generateMetadata(): Promise<Metadata> {
     };
   } catch {
     return {
-      title: "Kodees Labs — UPFSDA Pharmacy Public Disclosure Platform",
+      title: "Pharmacy License & Registered Pharmacist Information",
       description:
-        "Public drug licence, registered pharmacist, and weekly medicine stock disclosure platform for pharmacies in Uttar Pradesh.",
+        "Official pharmacy license details, registered pharmacist credentials, and medicine stock disclosure.",
     };
   }
 }
@@ -85,16 +66,13 @@ export default async function RootLayout({
   }
 
   return (
-    <html
-      lang={locale}
-      className={`${instrumentSerif.variable} ${inter.variable} ${caveat.variable} ${devanagari.variable} h-full`}
-    >
-      <body className="min-h-full flex flex-col bg-white text-[#0e1c33]">
+    <html lang={locale} className={`${inter.variable} ${devanagari.variable} h-full`}>
+      <body className="min-h-full flex flex-col bg-white text-[#172b4d]">
         <MotionProvider>
           <PublicOnly>{ctx && <Navbar context={ctx} locale={locale} />}</PublicOnly>
           <main className="flex-1">{children}</main>
           <PublicOnly>
-            <Footer locale={locale} pharmacy={ctx?.pharmacy} />
+            <Footer locale={locale} pharmacy={ctx?.pharmacy} licences={ctx?.licences} />
           </PublicOnly>
         </MotionProvider>
       </body>

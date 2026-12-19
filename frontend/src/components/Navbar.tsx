@@ -1,13 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
-import { Menu, Plus, X } from "lucide-react";
+import { Menu, ShieldPlus, X } from "lucide-react";
 import type { PublicPharmacyPayload } from "@/lib/api";
 import { getDict, type Locale } from "@/lib/i18n";
-import { PillButton } from "@/components/PillButton";
 import { cn } from "@/lib/utils";
 
 interface NavbarProps {
@@ -18,32 +16,39 @@ interface NavbarProps {
 export function Navbar({ context, locale }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const [scrolled, setScrolled] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const t = getDict(locale);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   const { pharmacy, settings } = context;
   const showPriceList =
     pharmacy.pharmacyType === "HOSPITAL" || Boolean(settings?.showPtrPtcPublicly);
 
   const navLinks = [
-    { href: "/", label: t.nav.home },
-    { href: "/drug-license", label: t.nav.drugLicence },
-    { href: "/medicine-stock", label: t.nav.medicineStock },
+    { href: "/", label: locale === "hi" ? "होम" : "Home" },
+    {
+      href: "/drug-license",
+      label: locale === "hi" ? "लाइसेंस विवरण" : "License Details",
+    },
+    {
+      href: "/drug-license#pharmacists",
+      label: locale === "hi" ? "पंजीकृत फार्मासिस्ट" : "Registered Pharmacists",
+    },
+    {
+      href: "/medicine-stock",
+      label: locale === "hi" ? "दवाएं" : "Medicines",
+    },
     ...(showPriceList ? [{ href: "/price-list", label: t.nav.priceList }] : []),
-    { href: "/mandatory-disclosures", label: t.nav.disclosures },
-    { href: "/contact", label: t.nav.contact },
+    {
+      href: "/contact",
+      label: locale === "hi" ? "संपर्क" : "Contact",
+    },
   ];
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href.includes("#")) return false;
+    return pathname.startsWith(href);
+  };
 
   const switchLanguage = (nextLang: Locale) => {
     document.cookie = `upfsda_lang=${nextLang}; path=/; max-age=31536000; samesite=lax`;
@@ -54,68 +59,73 @@ export function Navbar({ context, locale }: NavbarProps) {
     locale === "hi" && pharmacy.nameHi ? pharmacy.nameHi : pharmacy.name;
 
   return (
-    <header
-      className={cn(
-        "no-print sticky top-0 z-50 w-full transition-colors duration-300",
-        scrolled
-          ? "bg-white/85 backdrop-blur-md border-b border-[#dae3ee]/70"
-          : "bg-white border-b border-[#dae3ee]/60"
-      )}
-    >
-      <div className="mx-auto flex h-[76px] max-w-[1380px] items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0b1f3f] text-white transition-transform duration-200 group-hover:scale-105"
-          >
-            <Plus className="h-4 w-4 stroke-[2.2]" />
-          </span>
+    <header className="no-print sticky top-0 z-50 w-full border-b border-[#e1e7ef] bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-[74px] max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="flex items-center gap-3 min-w-0 group">
+          {pharmacy.logoUrl ? (
+            <img
+              src={pharmacy.logoUrl}
+              alt={displayName}
+              className="h-11 w-11 shrink-0 rounded-[10px] border border-[#e1e7ef] object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#1769aa] to-[#16865b] text-white shadow-sm transition-transform duration-200 group-hover:scale-[1.03]"
+            >
+              <ShieldPlus className="h-5 w-5" />
+            </span>
+          )}
           <div className="min-w-0">
-            <span className="block truncate font-serif text-[22px] sm:text-[25px] leading-none text-[#0e1c33] tracking-[-0.02em]">
+            <span className="block truncate text-[16px] sm:text-[17px] font-bold leading-tight text-[#172b4d]">
               {displayName}
             </span>
-            <span className="block truncate text-[11px] text-[#5a6a80] mt-0.5">
+            <span className="block truncate text-[12px] font-medium text-[#5e6c84]">
               {pharmacy.city}, {pharmacy.state}
             </span>
           </div>
         </Link>
 
-        {/* Desktop Full Nav */}
-        {!scrolled && (
-          <nav
-            aria-label="Primary navigation"
-            className="hidden xl:flex items-center gap-6"
-          >
-            {navLinks.map((link) => (
+        {/* Desktop Nav */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden lg:flex items-center gap-1"
+        >
+          {navLinks.map((link) => {
+            const active = isActive(link.href);
+            return (
               <Link
                 key={link.href}
                 href={link.href}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "text-[13.5px] font-medium transition-colors hover:text-[#e4682c] whitespace-nowrap",
-                  isActive(link.href) ? "text-[#e4682c]" : "text-[#0e1c33]"
+                  "rounded-[10px] px-3.5 py-2 text-[14px] transition-colors whitespace-nowrap",
+                  active
+                    ? "bg-[#e8f1fa] font-semibold text-[#1769aa]"
+                    : "font-medium text-[#172b4d] hover:bg-[#f5f8fc] hover:text-[#1769aa]"
                 )}
               >
                 {link.label}
               </Link>
-            ))}
-          </nav>
-        )}
+            );
+          })}
+        </nav>
 
-        {/* Right Controls: Language Switcher + CTA + Mobile Menu */}
+        {/* Right Controls: Language Switcher + Mobile Menu */}
         <div className="flex items-center gap-2.5 shrink-0">
           <div
             role="group"
             aria-label="Language switcher"
-            className="inline-flex items-center rounded-full border border-[#dae3ee] bg-[#f3f7fb] p-0.5"
+            className="inline-flex items-center rounded-[10px] border border-[#e1e7ef] bg-[#f5f8fc] p-0.5"
           >
             <button
               type="button"
               onClick={() => switchLanguage("en")}
               className={cn(
-                "rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors",
+                "rounded-[8px] px-2.5 py-1 text-[12px] font-semibold transition-colors",
                 locale === "en"
-                  ? "bg-[#0b1f3f] text-white"
-                  : "text-[#5a6a80] hover:text-[#0e1c33]"
+                  ? "bg-[#1769aa] text-white"
+                  : "text-[#5e6c84] hover:text-[#172b4d]"
               )}
             >
               EN
@@ -124,87 +134,57 @@ export function Navbar({ context, locale }: NavbarProps) {
               type="button"
               onClick={() => switchLanguage("hi")}
               className={cn(
-                "rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors",
+                "rounded-[8px] px-2.5 py-1 text-[12px] font-semibold transition-colors",
                 locale === "hi"
-                  ? "bg-[#0b1f3f] text-white"
-                  : "text-[#5a6a80] hover:text-[#0e1c33]"
+                  ? "bg-[#1769aa] text-white"
+                  : "text-[#5e6c84] hover:text-[#172b4d]"
               )}
             >
               हिन्दी
             </button>
           </div>
 
-          {!scrolled && (
-            <div className="hidden lg:flex items-center">
-              <PillButton href="/medicine-stock" variant="navy">
-                {locale === "hi" ? "स्टॉक देखें" : "Medicine Stock"}
-              </PillButton>
-            </div>
-          )}
-
           <button
             type="button"
             onClick={() => setDrawerOpen((prev) => !prev)}
             aria-expanded={drawerOpen}
             aria-label={drawerOpen ? "Close navigation menu" : "Open navigation menu"}
-            className={cn(
-              "flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b1f3f]",
-              scrolled ? "flex" : "xl:hidden",
-              drawerOpen
-                ? "bg-[#0b1f3f] text-white"
-                : "bg-[#ddeffc] text-[#0b1f3f] hover:bg-[#a9d4f5]"
-            )}
+            className="flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#e1e7ef] bg-[#f5f8fc] text-[#172b4d] transition-colors hover:bg-[#e8f1fa] hover:text-[#1769aa] lg:hidden"
           >
             {drawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
 
-      {/* Frosted Slide-Down Drawer */}
-      <AnimatePresence>
-        {drawerOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-x-0 top-full z-40 border-b border-[#dae3ee] bg-white/95 backdrop-blur-lg shadow-lg"
+      {/* Mobile Collapse Nav */}
+      {drawerOpen && (
+        <div className="border-t border-[#e1e7ef] bg-white lg:hidden">
+          <nav
+            aria-label="Mobile navigation"
+            className="mx-auto max-w-[1280px] px-4 sm:px-6 py-4 space-y-1"
           >
-            <nav
-              aria-label="Mobile and scrolled navigation"
-              className="mx-auto max-w-[1380px] px-5 sm:px-8 py-6"
-            >
-              <ul className="divide-y divide-[#dae3ee]">
-                {navLinks.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      onClick={() => setDrawerOpen(false)}
-                      className={cn(
-                        "flex items-center justify-between py-3 text-[16px] font-medium transition-colors",
-                        isActive(link.href)
-                          ? "text-[#e4682c]"
-                          : "text-[#0e1c33] hover:text-[#e4682c]"
-                      )}
-                    >
-                      <span>{link.label}</span>
-                      <span className="text-[12px] text-[#5a6a80]">→</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <PillButton href="/medicine-stock" variant="navy">
-                  {t.cta.viewStock}
-                </PillButton>
-                <PillButton href="/mandatory-disclosures" variant="outline">
-                  {t.cta.viewDisclosures}
-                </PillButton>
-              </div>
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {navLinks.map((link) => {
+              const active = isActive(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setDrawerOpen(false)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "block rounded-[10px] px-3.5 py-2.5 text-[15px] transition-colors",
+                    active
+                      ? "bg-[#e8f1fa] font-semibold text-[#1769aa]"
+                      : "font-medium text-[#172b4d] hover:bg-[#f5f8fc] hover:text-[#1769aa]"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

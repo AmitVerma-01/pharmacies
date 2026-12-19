@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Printer, Search } from "lucide-react";
+import { Download, Printer, RotateCcw, Search } from "lucide-react";
 import { getDict, type Locale } from "@/lib/i18n";
 import { formatIST } from "@/lib/time";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -31,7 +31,6 @@ interface StockExplorerProps {
 
 export function StockExplorer({
   pharmacySlug,
-  pharmacyName,
   locale,
 }: StockExplorerProps) {
   const t = getDict(locale);
@@ -40,7 +39,7 @@ export function StockExplorer({
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("name_asc");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<StockItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -81,6 +80,16 @@ export function StockExplorer({
     };
   }, [pharmacySlug, q, category, status, sort, page, pageSize]);
 
+  const hasActiveFilters = Boolean(q || category || status || sort !== "name_asc");
+
+  const clearFilters = () => {
+    setQ("");
+    setCategory("");
+    setStatus("");
+    setSort("name_asc");
+    setPage(1);
+  };
+
   const csvParams = new URLSearchParams({
     pharmacy: pharmacySlug,
     q,
@@ -92,184 +101,217 @@ export function StockExplorer({
 
   return (
     <div className="space-y-6">
-      {/* Actions */}
-      <div className="no-print flex flex-wrap items-center justify-end gap-3">
-        <a
-          href={`/api/public/stock?${csvParams.toString()}`}
-          className="inline-flex items-center gap-2 rounded-full border border-[#dae3ee] bg-white px-4 py-2 text-[13px] font-medium text-[#0e1c33] hover:bg-[#f3f7fb] transition-colors"
-        >
-          <Download className="h-4 w-4 text-[#0b1f3f]" />
-          {t.cta.downloadCsv}
-        </a>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="inline-flex items-center gap-2 rounded-full bg-[#0b1f3f] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#1d3661] transition-colors"
-        >
-          <Printer className="h-4 w-4" />
-          {t.cta.printList}
-        </button>
-      </div>
-
-      {/* Publication Timestamps */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-3xl border border-[#dae3ee] bg-[#f3f7fb] p-5">
-          <p className="text-[12px] text-[#5a6a80]">{t.stock.lastPublished}</p>
-          <p className="mt-1 text-[15px] font-semibold text-[#0e1c33]">
+      {/* Top Info & Actions */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-[16px] border border-[#e1e7ef] bg-[#f5f8fc] p-5">
+          <p className="text-[12.5px] font-medium text-[#5e6c84]">{t.stock.lastPublished}</p>
+          <p className="mt-1 text-[15px] font-bold text-[#172b4d]">
             {formatIST(lastPublishedAt, locale)}
           </p>
         </div>
-        <div className="rounded-3xl border border-[#dae3ee] bg-[#ddeffc] p-5">
-          <p className="text-[12px] text-[#5a6a80]">{t.stock.nextRecommended}</p>
-          <p className="mt-1 text-[15px] font-semibold text-[#0b1f3f]">
+        <div className="rounded-[16px] border border-[#e1e7ef] bg-[#e8f1fa] p-5">
+          <p className="text-[12.5px] font-medium text-[#5e6c84]">{t.stock.nextRecommended}</p>
+          <p className="mt-1 text-[15px] font-bold text-[#1769aa]">
             {formatIST(nextRecommended, locale)}
           </p>
         </div>
-        <div className="rounded-3xl border border-[#dae3ee] bg-[#e1f4eb] p-5">
-          <p className="text-[12px] text-[#5a6a80]">{t.stock.totalMedicines}</p>
-          <p className="mt-1 font-serif text-[28px] leading-none text-[#0e1c33]">{total}</p>
+        <div className="rounded-[16px] border border-[#e1e7ef] bg-[#e6f4ee] p-5">
+          <p className="text-[12.5px] font-medium text-[#5e6c84]">{t.stock.totalMedicines}</p>
+          <p className="mt-1 text-[28px] font-bold leading-none text-[#16865b] tabular-nums">
+            {total}
+          </p>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl border border-[#dbe4ee] bg-white p-4">
-        <div className="relative sm:col-span-2 lg:col-span-1">
-          <Search className="h-4 w-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={q}
+      {/* Filters & Export Bar */}
+      <div className="no-print rounded-[16px] border border-[#e1e7ef] bg-white p-4 sm:p-5 card-elevated space-y-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5e6c84]" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              placeholder={t.stock.searchPlaceholder}
+              className="w-full rounded-[10px] border border-[#e1e7ef] bg-white pl-10 pr-3 py-2.5 text-[14px] text-[#172b4d] focus:border-[#1769aa] focus:outline-none focus:ring-2 focus:ring-[#1769aa]/20"
+            />
+          </div>
+
+          <select
+            value={category}
             onChange={(e) => {
-              setQ(e.target.value);
+              setCategory(e.target.value);
               setPage(1);
             }}
-            placeholder={t.stock.searchPlaceholder}
-            className="w-full rounded-lg border border-[#dbe4ee] pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
-          />
+            aria-label={t.stock.allCategories}
+            className="rounded-[10px] border border-[#e1e7ef] bg-white py-2.5 text-[14px] text-[#172b4d] focus:border-[#1769aa] focus:outline-none focus:ring-2 focus:ring-[#1769aa]/20"
+          >
+            <option value="">{t.stock.allCategories}</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+            aria-label={t.stock.allStatuses}
+            className="rounded-[10px] border border-[#e1e7ef] bg-white py-2.5 text-[14px] text-[#172b4d] focus:border-[#1769aa] focus:outline-none focus:ring-2 focus:ring-[#1769aa]/20"
+          >
+            <option value="">{t.stock.allStatuses}</option>
+            <option value="IN_STOCK">{t.stock.statuses.IN_STOCK}</option>
+            <option value="LOW_STOCK">{t.stock.statuses.LOW_STOCK}</option>
+            <option value="OUT_OF_STOCK">{t.stock.statuses.OUT_OF_STOCK}</option>
+            <option value="NOT_CONFIRMED">{t.stock.statuses.NOT_CONFIRMED}</option>
+          </select>
+
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            aria-label="Sort medicines"
+            className="rounded-[10px] border border-[#e1e7ef] bg-white py-2.5 text-[14px] text-[#172b4d] focus:border-[#1769aa] focus:outline-none focus:ring-2 focus:ring-[#1769aa]/20"
+          >
+            <option value="name_asc">Name (A–Z)</option>
+            <option value="name_desc">Name (Z–A)</option>
+            <option value="qty_desc">Quantity (high first)</option>
+            <option value="mrp_asc">MRP (low first)</option>
+            <option value="mrp_desc">MRP (high first)</option>
+          </select>
         </div>
 
-        <select
-          value={category}
-          onChange={(e) => {
-            setCategory(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-[#dbe4ee] px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
-        >
-          <option value="">{t.stock.allCategories}</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e1e7ef] pt-3">
+          <div className="flex items-center gap-3 text-[13.5px] text-[#5e6c84]">
+            <span>
+              <strong className="font-semibold text-[#172b4d] tabular-nums">
+                {items.length}
+              </strong>{" "}
+              of{" "}
+              <strong className="font-semibold text-[#172b4d] tabular-nums">{total}</strong>{" "}
+              medicines
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 text-[12.5px] font-semibold text-[#1769aa] hover:bg-[#e8f1fa] transition-colors"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Clear
+              </button>
+            )}
+          </div>
 
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          className="rounded-lg border border-[#dbe4ee] px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
-        >
-          <option value="">{t.stock.allStatuses}</option>
-          <option value="IN_STOCK">{t.stock.statuses.IN_STOCK}</option>
-          <option value="LOW_STOCK">{t.stock.statuses.LOW_STOCK}</option>
-          <option value="OUT_OF_STOCK">{t.stock.statuses.OUT_OF_STOCK}</option>
-          <option value="NOT_CONFIRMED">{t.stock.statuses.NOT_CONFIRMED}</option>
-        </select>
-
-        <select
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-          className="rounded-lg border border-[#dbe4ee] px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0f766e]"
-        >
-          <option value="name_asc">Name (A → Z)</option>
-          <option value="name_desc">Name (Z → A)</option>
-          <option value="mrp_asc">MRP (Low → High)</option>
-          <option value="mrp_desc">MRP (High → Low)</option>
-          <option value="qty_desc">Quantity (High → Low)</option>
-        </select>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <a
+              href={`/api/public/stock?${csvParams.toString()}`}
+              className="inline-flex items-center gap-2 rounded-[10px] border border-[#e1e7ef] bg-white px-3.5 py-2 text-[13px] font-semibold text-[#172b4d] hover:bg-[#f5f8fc] transition-colors"
+            >
+              <Download className="h-4 w-4 text-[#1769aa]" aria-hidden="true" />
+              {t.cta.downloadCsv}
+            </a>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-[10px] bg-[#1769aa] px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-[#105283] transition-colors"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              {t.cta.printList}
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded-2xl border border-[#dbe4ee] bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-[#f8fafc] border-b border-[#dbe4ee] text-xs uppercase text-[#475569]">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Medicine & Strength</th>
-              <th className="px-4 py-3 font-semibold">Generic / Salt</th>
-              <th className="px-4 py-3 font-semibold">Manufacturer</th>
-              <th className="px-4 py-3 font-semibold">Form / Pack</th>
-              {/* <th className="px-4 py-3 font-semibold">Category</th> */}
-              <th className="px-4 py-3 font-semibold text-right">Qty</th>
-              <th className="px-4 py-3 font-semibold text-right">MRP (₹)</th>
-              <th className="px-4 py-3 font-semibold text-right">Selling (₹)</th>
-              <th className="px-4 py-3 font-semibold">Availability</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#dbe4ee]">
-            {loading ? (
+      {/* Responsive Table */}
+      <div className="overflow-hidden rounded-[16px] border border-[#e1e7ef] bg-white card-elevated">
+        <div className="overflow-x-auto">
+          <table className="medicine-list w-full text-left text-[14px]">
+            <thead className="border-b border-[#e1e7ef] bg-[#f5f8fc] text-[12px] font-semibold uppercase tracking-wider text-[#5e6c84]">
               <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-[#475569]">
-                  Loading published stock...
-                </td>
+                <th className="px-5 py-3.5">Medicine</th>
+                <th className="px-5 py-3.5">Generic / Salt</th>
+                <th className="px-5 py-3.5">Availability</th>
+                <th className="px-5 py-3.5 text-right">Quantity</th>
+                <th className="px-5 py-3.5 text-right">MRP (₹)</th>
+                <th className="px-5 py-3.5 text-right">Selling (₹)</th>
               </tr>
-            ) : items.length === 0 ? (
-              <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-[#475569]">
-                  {t.stock.noResults}
-                </td>
-              </tr>
-            ) : (
-              items.map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 font-medium text-[#0e1c33]">
-                    {item.medicineName}
-                    <span className="block text-xs text-[#475569] font-normal">
-                      {item.brandName} · {item.strength}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-[#475569]">
-                    <span className="font-medium text-[#0e1c33]">
-                      {item.genericName}
-                    </span>
-                    <span className="block text-xs">{item.saltComposition}</span>
-                  </td>
-                  <td className="px-4 py-3 text-[#475569]">{item.manufacturer}</td>
-                  <td className="px-4 py-3 text-xs text-[#475569]">
-                    {item.dosageForm}
-                    <span className="block">{item.packSize}</span>
-                  </td>
-                  {/* <td className="px-4 py-3 text-xs text-[#475569]">{item.category}</td> */}
-                  <td className="px-4 py-3 text-right font-mono text-[#0e1c33]">
-                    {item.quantity}
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-[#0e1c33]">
-                    ₹{item.mrp.toFixed(2)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-medium text-[#0f766e]">
-                    ₹{item.sellingPrice.toFixed(2)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        item.availabilityStatus === "IN_STOCK"
-                          ? "bg-emerald-50 text-[#0f766e]"
-                          : item.availabilityStatus === "LOW_STOCK"
-                            ? "bg-amber-50 text-amber-800"
-                            : "bg-red-50 text-red-700"
-                      }`}
-                    >
-                      {t.stock.statuses[
-                        item.availabilityStatus as keyof typeof t.stock.statuses
-                      ] || item.availabilityStatus}
-                    </span>
+            </thead>
+            <tbody className="divide-y divide-[#e1e7ef]">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-[#5e6c84]">
+                    Loading published stock...
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-5 py-10 text-center text-[#5e6c84]">
+                    {t.stock.noResults}
+                  </td>
+                </tr>
+              ) : (
+                items.map((item) => (
+                  <tr key={item.id} className="hover:bg-[#f5f8fc]/70 transition-colors">
+                    <td data-label="Medicine" className="px-5 py-3.5 font-semibold text-[#172b4d]">
+                      <div>
+                        {item.medicineName}
+                        <span className="block text-[12px] font-normal text-[#5e6c84]">
+                          {item.brandName} · {item.strength} · {item.dosageForm} ({item.packSize})
+                        </span>
+                      </div>
+                    </td>
+                    <td data-label="Generic / Salt" className="px-5 py-3.5 text-[#5e6c84]">
+                      <div>
+                        <span className="font-medium text-[#172b4d]">{item.genericName}</span>
+                        <span className="block text-[12px]">{item.manufacturer}</span>
+                      </div>
+                    </td>
+                    <td data-label="Availability" className="px-5 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full px-3 py-1 text-[12px] font-semibold ${
+                          item.availabilityStatus === "IN_STOCK"
+                            ? "bg-[#e3f4ea] text-[#17603a]"
+                            : item.availabilityStatus === "LOW_STOCK"
+                              ? "bg-[#fff3d6] text-[#7a5200]"
+                              : "bg-[#fde8e8] text-[#9b1c1c]"
+                        }`}
+                      >
+                        {t.stock.statuses[
+                          item.availabilityStatus as keyof typeof t.stock.statuses
+                        ] || item.availabilityStatus}
+                      </span>
+                    </td>
+                    <td
+                      data-label="Quantity"
+                      className="px-5 py-3.5 text-right font-medium text-[#172b4d] tabular-nums"
+                    >
+                      {item.quantity}
+                    </td>
+                    <td
+                      data-label="MRP (₹)"
+                      className="px-5 py-3.5 text-right font-medium text-[#172b4d] tabular-nums"
+                    >
+                      ₹{item.mrp.toFixed(2)}
+                    </td>
+                    <td
+                      data-label="Selling (₹)"
+                      className="px-5 py-3.5 text-right font-semibold text-[#16865b] tabular-nums"
+                    >
+                      ₹{item.sellingPrice.toFixed(2)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Pagination */}
@@ -282,12 +324,12 @@ export function StockExplorer({
           setPageSize(nextSize);
           setPage(1);
         }}
-        pageSizeOptions={[10, 15, 25, 50]}
+        pageSizeOptions={[10, 25, 50]}
         itemLabel={locale === "hi" ? "दवाएं" : "medicines"}
       />
 
       {/* Disclaimer */}
-      <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
+      <div className="rounded-[12px] border border-[#e1e7ef] bg-[#f5f8fc] p-4 text-[13px] text-[#5e6c84]">
         {t.stock.disclaimer}
       </div>
     </div>

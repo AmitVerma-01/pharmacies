@@ -7,24 +7,28 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument-serif), var(--font-devanagari), ui-serif, Georgia, serif;
-  --font-script: var(--font-caveat), cursive;
-  --font-mono: ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-navy: #0b1f3f;
-  --color-navy-slate: #1d3661;
-  --color-ink: #0e1c33;
-  --color-muted-slate: #5a6a80;
-  --color-coral: #e4682c;
-  --color-sky-accent: #a9d4f5;
-  --color-sky-soft: #ddeffc;
-  --color-ice-blue: #e2f0fb;
-  --color-ice-offwhite: #f3f7fb;
-  --color-blush-pink: #fce7eb;
-  --color-mint-green: #e1f4eb;
-  --color-soft-lavender: #ece7fa;
-  --color-cool-border: #dae3ee;
+  --color-brand: #1769aa;
+  --color-brand-dark: #105283;
+  --color-brand-soft: #e8f1fa;
+  --color-medical-green: #16865b;
+  --color-medical-green-soft: #e6f4ee;
+
+  --color-navy: #0f2340;
+  --color-navy-slate: #172b4d;
+  --color-ink: #172b4d;
+  --color-muted-slate: #5e6c84;
+  --color-coral: #1769aa;
+  --color-sky-accent: #7fb3e0;
+  --color-sky-soft: #e8f1fa;
+  --color-ice-blue: #eaf3fb;
+  --color-ice-offwhite: #f5f8fc;
+  --color-blush-pink: #fff3d6;
+  --color-mint-green: #e3f4ea;
+  --color-cool-border: #e1e7ef;
 
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -42,34 +46,35 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-3xl: 20px;
 }
 
 :root {
   --background: #ffffff;
-  --foreground: #0e1c33;
+  --foreground: #172b4d;
   --card: #ffffff;
-  --card-foreground: #0e1c33;
+  --card-foreground: #172b4d;
   --popover: #ffffff;
-  --popover-foreground: #0e1c33;
-  --primary: #0b1f3f;
+  --popover-foreground: #172b4d;
+  --primary: #1769aa;
   --primary-foreground: #ffffff;
-  --secondary: #f3f7fb;
-  --secondary-foreground: #0e1c33;
-  --muted: #f3f7fb;
-  --muted-foreground: #5a6a80;
-  --accent: #ddeffc;
-  --accent-foreground: #0e1c33;
+  --secondary: #f5f8fc;
+  --secondary-foreground: #172b4d;
+  --muted: #f5f8fc;
+  --muted-foreground: #5e6c84;
+  --accent: #e8f1fa;
+  --accent-foreground: #1769aa;
   --destructive: #dc2626;
-  --border: #dae3ee;
-  --input: #dae3ee;
-  --ring: #0b1f3f;
-  --radius: 0.75rem;
+  --border: #e1e7ef;
+  --input: #e1e7ef;
+  --ring: #1769aa;
+  --radius: 16px;
+  --shadow-card: 0 1px 2px rgba(23, 43, 77, 0.06), 0 6px 20px rgba(23, 43, 77, 0.06);
 }
 
 @layer base {
@@ -80,14 +85,60 @@
     @apply font-sans scroll-smooth;
   }
   body {
-    @apply bg-background text-foreground antialiased selection:bg-[#ddeffc] selection:text-[#0b1f3f];
+    @apply bg-background text-foreground antialiased selection:bg-[#e8f1fa] selection:text-[#1769aa];
   }
+  h1, h2, h3, h4 {
+    letter-spacing: -0.01em;
+  }
+}
+
+.hero-gradient {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f5f8fc 0%, #eaf3fb 55%, #e9f6f0 100%);
+}
+
+.hero-gradient::before {
+  content: "";
+  position: absolute;
+  top: -120px;
+  right: -120px;
+  width: 420px;
+  height: 420px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(23, 105, 170, 0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-gradient::after {
+  content: "";
+  position: absolute;
+  bottom: -140px;
+  left: -120px;
+  width: 440px;
+  height: 440px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(22, 134, 91, 0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.page-hero {
+  background: linear-gradient(135deg, #f5f8fc 0%, #eaf3fb 100%);
+  border-bottom: 1px solid #e1e7ef;
+}
+
+.card-elevated {
+  box-shadow: var(--shadow-card);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 select {
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230e1c33' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23172B4D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.85rem center;
   background-size: 0.95rem 0.95rem;
@@ -95,18 +146,42 @@ select {
   padding-right: 2.35rem;
 }
 
-@keyframes marquee-scroll {
-  from {
-    transform: translateX(0);
+@media (max-width: 575.98px) {
+  .medicine-list thead {
+    display: none;
   }
-  to {
-    transform: translateX(-50%);
+  .medicine-list tbody {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    background: #f5f8fc;
   }
-}
-
-.animate-marquee {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: marquee-scroll 38s linear infinite;
+  .medicine-list tbody tr {
+    display: block;
+    background: #ffffff;
+    border: 1px solid #e1e7ef;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    box-shadow: 0 1px 2px rgba(23, 43, 77, 0.04);
+  }
+  .medicine-list tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed #e1e7ef;
+    text-align: right !important;
+  }
+  .medicine-list tbody td:last-child {
+    border-bottom: none;
+  }
+  .medicine-list tbody td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+    color: #5e6c84;
+    text-align: left;
   }
 }
 
