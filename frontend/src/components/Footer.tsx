@@ -164,10 +164,22 @@ export function Footer({ locale, pharmacy, licences }: FooterProps) {
         </div>
 
         {/* Bottom Copyright Row */}
-        <div className="mt-6 flex flex-col items-center justify-between gap-2 border-t border-white/10 pt-6 text-[13px] text-[#9db0c9] sm:flex-row">
+        <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-center text-[13px] text-[#9db0c9] lg:flex-row lg:text-left">
           <p>
             © {new Date().getFullYear()} {displayName}.{" "}
             {locale === "hi" ? "सर्वाधिकार सुरक्षित।" : "All rights reserved."}
+          </p>
+          <p>
+            <strong className="font-semibold text-white">{t.footer.developedBy}</strong> ·{" "}
+            <a
+              href="https://kodeeslabs.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[#7fb3e0] hover:text-white underline underline-offset-4 transition-colors"
+            >
+              kodeeslabs.com
+            </a>{" "}
+            · +91 7390831340 · hello@kodeeslabs.com
           </p>
           <p>
             {locale === "hi" ? "अंतिम अपडेट: " : "Information last updated: "}
