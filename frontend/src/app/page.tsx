@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { fetchPublicPharmacyContext, resolveServerLocale } from "@/lib/api";
+import { DUMMY_MEDICINES } from "@/data/dummy-pharmacy";
 import { getDict } from "@/lib/i18n";
 import { formatIST } from "@/lib/time";
 
@@ -49,9 +50,13 @@ export default async function HomePage({
       const stockData = await res.json();
       stockPreview = stockData.items || [];
       totalStockCount = stockData.total || 0;
+    } else {
+      stockPreview = DUMMY_MEDICINES.slice(0, 6);
+      totalStockCount = DUMMY_MEDICINES.length;
     }
   } catch {
-    stockPreview = [];
+    stockPreview = DUMMY_MEDICINES.slice(0, 6);
+    totalStockCount = DUMMY_MEDICINES.length;
   }
 
   const displayName =

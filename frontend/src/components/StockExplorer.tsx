@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Download, Printer, RotateCcw, Search } from "lucide-react";
+import { DUMMY_MEDICINES, DUMMY_PHARMACY_CONTEXT } from "@/data/dummy-pharmacy";
 import { getDict, type Locale } from "@/lib/i18n";
 import { formatIST } from "@/lib/time";
 import { PaginationBar } from "@/components/PaginationBar";
@@ -70,6 +71,37 @@ export function StockExplorer({
         setTotal(data.total || 0);
         setLastPublishedAt(data.pharmacy?.lastStockPublishedAt || null);
         setNextRecommended(data.pharmacy?.nextRecommendedUpdateAt || null);
+      } catch {
+        if (!active) return;
+        const query = q.trim().toLowerCase();
+        const filtered = DUMMY_MEDICINES.filter((item) => {
+          if (query) {
+            const hay =
+              `${item.medicineName} ${item.brandName} ${item.genericName} ${item.saltComposition} ${item.manufacturer}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+          if (category && item.category !== category) return false;
+          if (status && item.availabilityStatus !== status) return false;
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (sort === "name_desc") return b.medicineName.localeCompare(a.medicineName);
+          if (sort === "qty_desc") return b.quantity - a.quantity;
+          if (sort === "mrp_asc") return a.mrp - b.mrp;
+          if (sort === "mrp_desc") return b.mrp - a.mrp;
+          return a.medicineName.localeCompare(b.medicineName);
+        });
+
+        const start = (page - 1) * pageSize;
+        const uniqueCategories = Array.from(
+          new Set(DUMMY_MEDICINES.map((m) => m.category))
+        ).sort();
+        setItems(filtered.slice(start, start + pageSize));
+        setCategories(uniqueCategories);
+        setTotal(filtered.length);
+        setLastPublishedAt(DUMMY_PHARMACY_CONTEXT.pharmacy.lastStockPublishedAt);
+        setNextRecommended(DUMMY_PHARMACY_CONTEXT.pharmacy.nextRecommendedUpdateAt);
       } finally {
         if (active) setLoading(false);
       }

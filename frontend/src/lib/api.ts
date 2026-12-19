@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { DUMMY_PHARMACY_CONTEXT } from "@/data/dummy-pharmacy";
 
 const BACKEND_API = (process.env.BACKEND_URL || "http://127.0.0.1:4000") + "/api";
 
@@ -102,11 +103,27 @@ export async function fetchPublicPharmacyContext(
   const url = `${BACKEND_API}/public/pharmacy${
     target ? `?pharmacy=${encodeURIComponent(target)}` : ""
   }`;
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) {
-    throw new Error(`Failed to load pharmacy context (${res.status})`);
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.ok) {
+      return res.json();
+    }
+  } catch {
+    // Fall back to local dummy data when backend is unavailable for testing
   }
-  return res.json();
+  return {
+    ...DUMMY_PHARMACY_CONTEXT,
+    allPharmacies: [
+      {
+        id: DUMMY_PHARMACY_CONTEXT.pharmacy.id,
+        slug: DUMMY_PHARMACY_CONTEXT.pharmacy.slug,
+        name: DUMMY_PHARMACY_CONTEXT.pharmacy.name,
+        nameHi: DUMMY_PHARMACY_CONTEXT.pharmacy.nameHi,
+        pharmacyType: DUMMY_PHARMACY_CONTEXT.pharmacy.pharmacyType,
+        city: DUMMY_PHARMACY_CONTEXT.pharmacy.city,
+      },
+    ],
+  };
 }
 
 export async function resolveServerLocale(
